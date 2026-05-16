@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centreon Dashboard | Service Status Monitor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📊 <span>Centreon</span> Monitoring Dashboard</h1>
+            <div class="header-controls">
+                <button class="refresh-btn" onclick="refreshAll()">🔄 Refresh</button>
+                <span class="last-update" id="updateTime">--:--:--</span>
+            </div>
+        </div>
+
+        <!-- Stats Grid - 4 Circles -->
+        <div class="stats-grid">
+            <div class="stat-card critical">
+                <div class="stat-number" id="critical">--</div>
+                <div class="stat-label">CRITICAL</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-number" id="warning">--</div>
+                <div class="stat-label">WARNING</div>
+            </div>
+            <div class="stat-card unknown">
+                <div class="stat-number" id="unknown">--</div>
+                <div class="stat-label">UNKNOWN</div>
+            </div>
+            <div class="stat-card ok">
+                <div class="stat-number" id="ok">--</div>
+                <div class="stat-label">OK</div>
+            </div>
+        </div>
+
+        <!-- Total Services Card -->
+        <div class="total-card">
+            <div class="total-number" id="total">--</div>
+            <div class="total-label">TOTAL SERVICES MONITORED</div>
+        </div>
+
+        <!-- Critical Services Table -->
+        <div class="services-section">
+            <div class="section-title">🔥 CRITICAL SERVICES</div>
+            <table class="services-table">
+                <thead>
+                    <tr>
+                        <th class="sortable-header" data-column="host" style="cursor: pointer;">
+                            Host <span class="sort-arrow"></span>
+                        </th>
+                        <th class="sortable-header" data-column="service" style="cursor: pointer;">
+                            Service <span class="sort-arrow"></span>
+                        </th>
+                        <th>Output</th>
+                        <th class="sortable-header" data-column="duration" style="cursor: pointer;">
+                            Duration <span class="sort-arrow"></span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="servicesTableBody">
+                    <tr>
+                        <td colspan="3" class="loading">Loading critical services...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Auto-refreshes every 30 seconds | Data from Centreon API</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
