@@ -15,7 +15,7 @@ function authFetch(url, options = {}) {
     
     if (!token) {
         window.location.href = 'login.html';
-        return Promise.reject('No token');
+        return Promise.reject('No token'); // ✅ Correct!
     }
     
     return fetch(url, {
