@@ -286,7 +286,7 @@ def get_critical_list():
     
     services = get_services_by_status("critical", "unhandled", session['token'])
     result = []
-    for s in services[:500]:
+    for s in services[:500000]:
         last_change = s.get('last_state_change', 0)
         if isinstance(last_change, str):
             try:
@@ -301,7 +301,7 @@ def get_critical_list():
         if duration_seconds < 60:
             duration_str = f"{duration_seconds}s"
         elif duration_seconds < 3600:
-            duration_str = f"{duration_seconds // 60}m"
+            duration_str = f"{duration_seconds // 60}m {duration_seconds % 60}s"
         elif duration_seconds < 86400:
             hours = duration_seconds // 3600
             minutes = (duration_seconds % 3600) // 60
@@ -330,7 +330,7 @@ def get_warning_list():
     
     services = get_services_by_status("warning", "unhandled", session['token'])
     result = []
-    for s in services[:500]:
+    for s in services[:500000]:
         last_change = s.get('last_state_change', 0)
         if isinstance(last_change, str):
             try:
@@ -345,7 +345,7 @@ def get_warning_list():
         if duration_seconds < 60:
             duration_str = f"{duration_seconds}s"
         elif duration_seconds < 3600:
-            duration_str = f"{duration_seconds // 60}m"
+            duration_str = f"{duration_seconds // 60}m {duration_seconds % 60}s"
         elif duration_seconds < 86400:
             hours = duration_seconds // 3600
             minutes = (duration_seconds % 3600) // 60
@@ -374,7 +374,7 @@ def get_unknown_list():
     
     services = get_services_by_status("unknown", "unhandled", session['token'])
     result = []
-    for s in services[:500]:
+    for s in services[:500000]:
         last_change = s.get('last_state_change', 0)
         if isinstance(last_change, str):
             try:
@@ -389,7 +389,7 @@ def get_unknown_list():
         if duration_seconds < 60:
             duration_str = f"{duration_seconds}s"
         elif duration_seconds < 3600:
-            duration_str = f"{duration_seconds // 60}m"
+            duration_str = f"{duration_seconds // 60}m {duration_seconds % 60}s"
         elif duration_seconds < 86400:
             hours = duration_seconds // 3600
             minutes = (duration_seconds % 3600) // 60
