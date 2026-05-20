@@ -3,45 +3,59 @@ from flask_cors import CORS
 import requests
 import time
 import json
-import os
+import secrets
 
 app = Flask(__name__)
-CORS(app, origins='*', allow_headers=['Content-Type', 'centreon-auth-token'], supports_credentials=True)
+CORS(app, origins='*', allow_headers=['Content-Type', 'centreon-auth-token', 'X-Auth-Token'], supports_credentials=True)
 
 # ========== CONFIGURATION ==========
-CENTREON_URL = "https://ceva-centreon.logistics.corp/centreon/api/index.php"
-USERNAME = "demesao" # <========== Change THIS ==========
-PASSWORD = "ChittyChittyBangBang!" # <========== Change THIS ==========
+CENTREON_URL = "https://cevamonitoring.logistics.corp/centreon/api/index.php"
 # ===================================
+
+# Store active sessions
+active_sessions = {}
 
 TOKEN_CACHE = {"token": None, "expires": 0}
 
-def get_auth_token():
+def get_auth_token(username=None, password=None):
     """Get Centreon auth token"""
     now = time.time()
     if TOKEN_CACHE["token"] and TOKEN_CACHE["expires"] > now:
         return TOKEN_CACHE["token"]
     
+    # Use provided credentials or default
+    if username and password:
+        use_username = username
+        use_password = password
+    else:
+        # For backward compatibility, use default credentials
+        use_username = "demesao"
+        use_password = "ChittyChittyBangBang!"
+    
     try:
         response = requests.post(
             f"{CENTREON_URL}?action=authenticate",
-            data={"username": USERNAME, "password": PASSWORD},
+            data={"username": use_username, "password": use_password},
             verify=False,
             timeout=10
         )
         result = response.json()
-        TOKEN_CACHE["token"] = result.get("authToken")
-        TOKEN_CACHE["expires"] = now + 3500
-        print(f"Token obtained at {time.ctime()}")
-        return TOKEN_CACHE["token"]
+        token = result.get("authToken")
+        if token:
+            TOKEN_CACHE["token"] = token
+            TOKEN_CACHE["expires"] = now + 3500
+            print(f"Token obtained at {time.ctime()}")
+        return token
     except Exception as e:
         print(f"Auth error: {e}")
         return None
 
-def get_services_by_status(status, view_type="unhandled"):
-    """Fetch services filtered by status - MATCHES CENTREON UI"""
-    token = get_auth_token()
-    if not token:
+def get_services_by_status(status, view_type="unhandled", user_token=None):
+    """Fetch services filtered by status"""
+    if not user_token:
+        user_token = get_auth_token()
+    
+    if not user_token:
         return []
     
     params = {
@@ -55,7 +69,7 @@ def get_services_by_status(status, view_type="unhandled"):
     
     headers = {
         "Content-Type": "application/json",
-        "centreon-auth-token": token
+        "centreon-auth-token": user_token
     }
     
     try:
@@ -78,36 +92,98 @@ def get_services_by_status(status, view_type="unhandled"):
         print(f"API error: {e}")
         return []
 
-def format_duration(minutes):
-    """Format minutes into human readable string like '6M 3w', '2d 7h', '5h 19m'"""
-    if minutes <= 0:
-        return "0m"
+def get_session_token():
+    """Extract and validate session token from request"""
+    session_token = request.headers.get('X-Auth-Token')
     
-    months = int(minutes / (30 * 24 * 60))
-    remaining = minutes % (30 * 24 * 60)
+    if not session_token:
+        return None
     
-    weeks = int(remaining / (7 * 24 * 60))
-    remaining = remaining % (7 * 24 * 60)
+    session = active_sessions.get(session_token)
     
-    days = int(remaining / (24 * 60))
-    remaining = remaining % (24 * 60)
+    if not session or session['expires'] < time.time():
+        if session_token in active_sessions:
+            del active_sessions[session_token]
+        return None
     
-    hours = int(remaining / 60)
-    mins = remaining % 60
+    return session
+
+# ========== AUTHENTICATION ENDPOINTS ==========
+
+@app.route('/auth/login', methods=['POST'])
+def auth_login():
+    """Authenticate user against Centreon API"""
+    data = request.get_json()
+    username = data.get('username')
+    password = data.get('password')
     
-    parts = []
-    if months > 0:
-        parts.append(f"{months}M")
-    if weeks > 0:
-        parts.append(f"{weeks}w")
-    if days > 0:
-        parts.append(f"{days}d")
-    if hours > 0:
-        parts.append(f"{hours}h")
-    if mins > 0:
-        parts.append(f"{mins}m")
+    if not username or not password:
+        return jsonify({"success": False, "message": "Username and password required"}), 400
     
-    return ' '.join(parts)
+    try:
+        # Authenticate with Centreon API
+        auth_response = requests.post(
+            f"{CENTREON_URL}?action=authenticate",
+            data={"username": username, "password": password},
+            verify=False,
+            timeout=10
+        )
+        
+        auth_result = auth_response.json()
+        token = auth_result.get('authToken')
+        
+        if not token:
+            return jsonify({"success": False, "message": "Invalid username or password"}), 401
+        
+        # Generate session token
+        session_token = secrets.token_urlsafe(32)
+        
+        # Store session (expires in 1 hour)
+        active_sessions[session_token] = {
+            "username": username,
+            "token": token,
+            "expires": time.time() + 3600
+        }
+        
+        return jsonify({
+            "success": True,
+            "token": session_token,
+            "user": username,
+            "expires": time.time() + 3600
+        })
+        
+    except Exception as e:
+        print(f"Login error: {e}")
+        return jsonify({"success": False, "message": "Authentication server error"}), 500
+
+@app.route('/auth/verify', methods=['GET'])
+def auth_verify():
+    """Verify if session token is valid"""
+    session_token = request.headers.get('X-Auth-Token')
+    
+    if not session_token:
+        return jsonify({"valid": False}), 401
+    
+    session = active_sessions.get(session_token)
+    
+    if not session:
+        return jsonify({"valid": False}), 401
+    
+    if session['expires'] < time.time():
+        del active_sessions[session_token]
+        return jsonify({"valid": False}), 401
+    
+    return jsonify({"valid": True, "user": session['username']})
+
+@app.route('/auth/logout', methods=['POST'])
+def auth_logout():
+    """Logout user"""
+    session_token = request.headers.get('X-Auth-Token')
+    
+    if session_token and session_token in active_sessions:
+        del active_sessions[session_token]
+    
+    return jsonify({"success": True})
 
 # ========== API ENDPOINTS ==========
 
@@ -118,10 +194,16 @@ def health():
 @app.route('/api/all', methods=['GET'])
 def get_all_counts():
     """Get counts matching Centreon UI's unhandled + ok views"""
-    critical_services = get_services_by_status("critical", "unhandled")
-    warning_services = get_services_by_status("warning", "unhandled")
-    unknown_services = get_services_by_status("unknown", "unhandled")
-    ok_services = get_services_by_status("ok", "all")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    user_token = session['token']
+    
+    critical_services = get_services_by_status("critical", "unhandled", user_token)
+    warning_services = get_services_by_status("warning", "unhandled", user_token)
+    unknown_services = get_services_by_status("unknown", "unhandled", user_token)
+    ok_services = get_services_by_status("ok", "all", user_token)
     
     critical = len(critical_services)
     warning = len(warning_services)
@@ -140,27 +222,47 @@ def get_all_counts():
 
 @app.route('/api/critical', methods=['GET'])
 def get_critical():
-    services = get_services_by_status("critical", "unhandled")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("critical", "unhandled", session['token'])
     return jsonify({"critical": len(services)})
 
 @app.route('/api/warning', methods=['GET'])
 def get_warning():
-    services = get_services_by_status("warning", "unhandled")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("warning", "unhandled", session['token'])
     return jsonify({"warning": len(services)})
 
 @app.route('/api/unknown', methods=['GET'])
 def get_unknown():
-    services = get_services_by_status("unknown", "unhandled")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("unknown", "unhandled", session['token'])
     return jsonify({"unknown": len(services)})
 
 @app.route('/api/ok', methods=['GET'])
 def get_ok():
-    services = get_services_by_status("ok", "all")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("ok", "all", session['token'])
     return jsonify({"ok": len(services)})
 
 @app.route('/api/critical/list', methods=['GET'])
 def get_critical_list():
-    services = get_services_by_status("critical", "unhandled")
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("critical", "unhandled", session['token'])
     result = []
     for s in services[:200]:
         # Calculate duration in critical state
@@ -200,39 +302,120 @@ def get_critical_list():
         "total": len(services)
     })
 
-# ========== DASHBOARD SERVING ==========
+# ========== GRAFANA SIMPLE JSON ENDPOINTS ==========
 
-@app.route('/dashboard')
-def serve_dashboard():
-    with open('website/index.html', 'r', encoding='utf-8') as f:
-        return f.read()
+@app.route('/search', methods=['POST', 'GET'])
+def search():
+    return jsonify([
+        "critical_count", 
+        "warning_count", 
+        "unknown_count", 
+        "ok_count",
+        "critical_services"
+    ])
 
-@app.route('/style.css')
-def serve_css():
-    with open('website/style.css', 'r', encoding='utf-8') as f:
-        return f.read(), 200, {'Content-Type': 'text/css'}
+@app.route('/query', methods=['POST'])
+def query():
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    user_token = session['token']
+    data = request.get_json()
+    targets = data.get('targets', [])
+    results = []
+    
+    for target in targets:
+        target_name = target.get('target', '')
+        
+        if target_name == 'critical_count':
+            services = get_services_by_status("critical", "unhandled", user_token)
+            results.append({
+                "target": "critical_count",
+                "datapoints": [[len(services), time.time() * 1000]]
+            })
+        
+        elif target_name == 'warning_count':
+            services = get_services_by_status("warning", "unhandled", user_token)
+            results.append({
+                "target": "warning_count",
+                "datapoints": [[len(services), time.time() * 1000]]
+            })
+        
+        elif target_name == 'unknown_count':
+            services = get_services_by_status("unknown", "unhandled", user_token)
+            results.append({
+                "target": "unknown_count",
+                "datapoints": [[len(services), time.time() * 1000]]
+            })
+        
+        elif target_name == 'ok_count':
+            services = get_services_by_status("ok", "all", user_token)
+            results.append({
+                "target": "ok_count",
+                "datapoints": [[len(services), time.time() * 1000]]
+            })
+        
+        elif target_name == 'critical_services':
+            services = get_services_by_status("critical", "unhandled", user_token)
+            table_data = []
+            for s in services[:100]:
+                last_change = s.get('last_state_change', 0)
+                if isinstance(last_change, str):
+                    try:
+                        last_change = int(last_change)
+                    except:
+                        last_change = 0
+                
+                duration_minutes = 0
+                if last_change:
+                    duration_minutes = int((time.time() - last_change) / 60)
+                
+                if duration_minutes < 60:
+                    duration_str = f"{duration_minutes}m"
+                elif duration_minutes < 1440:
+                    hours = duration_minutes // 60
+                    mins = duration_minutes % 60
+                    duration_str = f"{hours}h {mins}m"
+                else:
+                    days = duration_minutes // 1440
+                    duration_str = f"{days}d"
+                
+                last_check_val = s.get('last_check', 0)
+                if isinstance(last_check_val, str):
+                    try:
+                        last_check_val = int(last_check_val)
+                    except:
+                        last_check_val = 0
+                
+                table_data.append({
+                    "host_name": s.get('name', s.get('host_name', '')),
+                    "service": s.get('description', ''),
+                    "output": (s.get('output', '')[:150] + '...') if len(s.get('output', '')) > 150 else s.get('output', ''),
+                    "duration": duration_str,
+                    "last_check": time.strftime('%H:%M:%S', time.localtime(last_check_val)) if last_check_val else 'Unknown',
+                    "attempts": f"{s.get('check_attempt', 0)}/{s.get('max_check_attempts', 0)}"
+                })
+            
+            results.append({
+                "target": "critical_services",
+                "datapoints": [[table_data, time.time() * 1000]],
+                "type": "table"
+            })
+    
+    return jsonify(results)
 
-@app.route('/script.js')
-def serve_js():
-    with open('website/script.js', 'r', encoding='utf-8') as f:
-        return f.read(), 200, {'Content-Type': 'application/javascript'}
+@app.route('/annotations', methods=['POST'])
+def annotations():
+    return jsonify([])
 
 if __name__ == '__main__':
-    print("=" * 50)
-    print("  Centreon Monitoring Dashboard")
-    print("=" * 50)
-    print("Starting Centreon Proxy...")
-    print("")
-    print("📊 DASHBOARD URL:")
-    print("   http://localhost:5000/dashboard")
-    print("   http://192.168.18.134:5000/dashboard")
-    print("")
-    print("🔗 API ENDPOINTS:")
-    print("   GET /api/all")
-    print("   GET /api/critical")
-    print("   GET /api/warning")
-    print("   GET /api/unknown")
-    print("   GET /api/ok")
-    print("   GET /api/critical/list")
-    print("=" * 50)
+    print("Starting Centreon Proxy for Grafana...")
+    print("Listening on http://0.0.0.0:5000")
+    print("\n=== ENDPOINTS ===")
+    print("POST http://localhost:5000/auth/login - Login")
+    print("GET http://localhost:5000/api/all - Get counts")
+    print("GET http://localhost:5000/api/critical/list - Get critical services")
+    print("================\n")
     app.run(host='0.0.0.0', port=5000, debug=False)
+

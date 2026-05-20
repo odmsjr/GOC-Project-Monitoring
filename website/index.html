@@ -3,76 +3,96 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Centreon Dashboard | Service Status Monitor</title>
+    <title>Centreon Dashboard | Service Status</title>
     <link rel="stylesheet" href="style.css">
+    <script>
+        // Check authentication - redirect to login if not authenticated
+        if (!localStorage.getItem('centreon_auth_token')) {
+            window.location.href = 'login.html';
+        }
+    </script>
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <div class="header">
-            <h1>📊 <span>Centreon</span> Monitoring Dashboard</h1>
-            <div class="header-controls">
-                <button class="refresh-btn" onclick="refreshAll()">🔄 Refresh</button>
-                <span class="last-update" id="updateTime">--:--:--</span>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">Centreon</span>
             </div>
-        </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="refresh-info">
+                    <span class="refresh-icon">🔄</span>
+                    <span class="refresh-text" id="updateTimeSidebar">--:--:--</span>
+                </div>
+            </div>
+        </aside>
 
-        <!-- Stats Grid - 4 Circles -->
-        <div class="stats-grid">
-            <div class="stat-card critical">
-                <div class="stat-number" id="critical">--</div>
-                <div class="stat-label">CRITICAL</div>
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <div class="content-header">
+                <h1>Service Status Dashboard</h1>
+                <button class="refresh-btn" onclick="refreshAll()">Refresh</button>
             </div>
-            <div class="stat-card warning">
-                <div class="stat-number" id="warning">--</div>
-                <div class="stat-label">WARNING</div>
-            </div>
-            <div class="stat-card unknown">
-                <div class="stat-number" id="unknown">--</div>
-                <div class="stat-label">UNKNOWN</div>
-            </div>
-            <div class="stat-card ok">
-                <div class="stat-number" id="ok">--</div>
-                <div class="stat-label">OK</div>
-            </div>
-        </div>
 
-        <!-- Total Services Card -->
-        <div class="total-card">
-            <div class="total-number" id="total">--</div>
-            <div class="total-label">TOTAL SERVICES MONITORED</div>
-        </div>
+            <!-- Stats Grid - 4 Cards -->
+            <div class="stats-grid">
+                <div class="stat-card critical">
+                    <div class="stat-number" id="critical">--</div>
+                    <div class="stat-label">CRITICAL</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-number" id="warning">--</div>
+                    <div class="stat-label">WARNING</div>
+                </div>
+                <div class="stat-card unknown">
+                    <div class="stat-number" id="unknown">--</div>
+                    <div class="stat-label">UNKNOWN</div>
+                </div>
+                <div class="stat-card ok">
+                    <div class="stat-number" id="ok">--</div>
+                    <div class="stat-label">OK</div>
+                </div>
+            </div>
 
-        <!-- Critical Services Table -->
-        <div class="services-section">
-            <div class="section-title">🔥 CRITICAL SERVICES</div>
-            <table class="services-table">
-                <thead>
-                    <tr>
-                        <th class="sortable-header" data-column="host" style="cursor: pointer;">
-                            Host <span class="sort-arrow"></span>
-                        </th>
-                        <th class="sortable-header" data-column="service" style="cursor: pointer;">
-                            Service <span class="sort-arrow"></span>
-                        </th>
-                        <th>Output</th>
-                        <th class="sortable-header" data-column="duration" style="cursor: pointer;">
-                            Duration <span class="sort-arrow"></span>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody id="servicesTableBody">
-                    <tr>
-                        <td colspan="3" class="loading">Loading critical services...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+            <!-- Total Card -->
+            <div class="total-card">
+                <div class="total-number" id="total">--</div>
+                <div class="total-label">TOTAL SERVICES</div>
+            </div>
 
-        <!-- Footer -->
-        <div class="footer">
-            <p>Auto-refreshes every 30 seconds | Data from Centreon API</p>
-        </div>
+            <!-- Critical Services Table -->
+            <div class="services-section">
+                <div class="section-header">
+                    <h3 class="section-title">Critical Services</h3>
+                    <span class="service-count" id="serviceCount">0</span>
+                </div>
+                <div class="table-wrapper">
+                    <table class="services-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable-header" data-column="host">Host</th>
+                                <th class="sortable-header" data-column="service">Service</th>
+                                <th>Output</th>
+                                <th class="sortable-header" data-column="duration">Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody id="servicesTableBody">
+                            <tr>
+                                <td colspan="4" class="loading-cell">Loading critical services...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
 
     <script src="script.js"></script>

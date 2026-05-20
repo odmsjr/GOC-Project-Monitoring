@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centreon Dashboard - Login</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Login specific styles */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+        }
+        
+        .login-card {
+            background-color: #161b22;
+            border-radius: 12px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid #30363d;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        
+        .login-logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        
+        .login-logo .logo-icon {
+            font-size: 48px;
+            display: block;
+        }
+        
+        .login-logo .logo-text {
+            font-size: 24px;
+            font-weight: 600;
+            color: #e6edf3;
+            margin-top: 12px;
+            display: block;
+        }
+        
+        .login-logo .logo-sub {
+            font-size: 14px;
+            color: #8b949e;
+            margin-top: 8px;
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #e6edf3;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            color: #e6edf3;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #1f6feb;
+            box-shadow: 0 0 0 3px rgba(31,111,235,0.3);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #1f6feb;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .login-btn:hover {
+            background-color: #388bfd;
+        }
+        
+        .login-btn:disabled {
+            background-color: #30363d;
+            cursor: not-allowed;
+        }
+        
+        .error-message {
+            background-color: rgba(212, 74, 58, 0.1);
+            border-left: 3px solid #d44a3a;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+            font-size: 13px;
+        }
+        
+        .info-message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #8b949e;
+        }
+        
+        .info-message a {
+            color: #1f6feb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">Centreon Dashboard</span>
+                <span class="logo-sub">Service Status Monitoring</span>
+            </div>
+            
+            <div id="errorContainer"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="username" placeholder="Enter your Centreon username" required autocomplete="username">
+                </div>
+                
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="Enter your Centreon password" required autocomplete="current-password">
+                </div>
+                
+                <button type="submit" class="login-btn" id="loginBtn">Sign In</button>
+            </form>
+            
+            <div class="info-message">
+                Use your Centreon credentials to login
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://192.168.2.153:5000';
+        
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            const errorContainer = document.getElementById('errorContainer');
+            
+            // Disable button and show loading
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Signing in...';
+            errorContainer.innerHTML = '';
+            
+            try {
+                // Authenticate against Centreon API via your proxy
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    // Store auth token and user info
+                    localStorage.setItem('centreon_auth_token', data.token);
+                    localStorage.setItem('centreon_user', username);
+                    localStorage.setItem('centreon_expires', data.expires);
+                    
+                    // Redirect to dashboard
+                    window.location.href = 'index.html';
+                } else {
+                    errorContainer.innerHTML = '<div class="error-message">❌ ' + (data.message || 'Invalid username or password') + '</div>';
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Sign In';
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                errorContainer.innerHTML = '<div class="error-message">❌ Cannot connect to authentication server. Make sure the proxy is running.</div>';
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Sign In';
+            }
+        });
+        
+        // If already logged in, redirect to dashboard
+        if (localStorage.getItem('centreon_auth_token')) {
+            const expires = localStorage.getItem('centreon_expires');
+            if (expires && parseInt(expires) > Date.now()) {
+                window.location.href = 'index.html';
+            } else {
+                localStorage.clear();
+            }
+        }
+    </script>
+</body>
+</html>

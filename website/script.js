@@ -1,5 +1,32 @@
 // Configuration
-const API_URL = 'http://192.168.18.134:5000';
+const API_URL = 'http://192.168.2.153:5000';
+
+// Get auth token from localStorage
+const AUTH_TOKEN = localStorage.getItem('centreon_auth_token');
+
+// Redirect to login if not authenticated
+if (!AUTH_TOKEN) {
+    window.location.href = 'login.html';
+}
+
+// Add auth header to all fetch requests
+function authFetch(url, options = {}) {
+    const token = localStorage.getItem('centreon_auth_token');
+    
+    if (!token) {
+        window.location.href = 'login.html';
+        return Promise.reject('No token');
+    }
+    
+    return fetch(url, {
+        ...options,
+        headers: {
+            ...options.headers,
+            'Content-Type': 'application/json',
+            'X-Auth-Token': token
+        }
+    });
+}
 
 // DOM Elements
 const criticalEl = document.getElementById('critical');
@@ -7,71 +34,73 @@ const warningEl = document.getElementById('warning');
 const unknownEl = document.getElementById('unknown');
 const okEl = document.getElementById('ok');
 const totalEl = document.getElementById('total');
-const updateTimeEl = document.getElementById('updateTime');
 const servicesTableBody = document.getElementById('servicesTableBody');
+const serviceCountEl = document.getElementById('serviceCount');
+const updateTimeSidebar = document.getElementById('updateTimeSidebar');
 
 // Store raw services data for sorting
 let cachedServices = [];
 
-// Current sort state
+// Current sort state (default: duration desc)
 let currentSort = {
-    column: 'duration',  // 'host', 'service', 'duration'
-    direction: 'desc'     // 'asc' or 'desc'
+    column: 'duration',
+    direction: 'desc'
 };
 
-// Update timestamp
+// Update timestamp in sidebar
 function updateTimestamp() {
     const now = new Date();
-    if (updateTimeEl) {
-        updateTimeEl.innerHTML = 'Last update: ' + now.toLocaleTimeString();
+    if (updateTimeSidebar) {
+        updateTimeSidebar.innerHTML = now.toLocaleTimeString();
     }
 }
 
-// Format duration from seconds to human readable
-function formatDuration(seconds) {
-    if (!seconds || seconds < 0) return 'Unknown';
+// Verify token is still valid
+async function verifyToken() {
+    const token = localStorage.getItem('centreon_auth_token');
+    if (!token) {
+        window.location.href = 'login.html';
+        return false;
+    }
     
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-    
-    if (days > 0) {
-        return `${days}d ${hours % 24}h`;
-    } else if (hours > 0) {
-        return `${hours}h ${minutes % 60}m`;
-    } else if (minutes > 0) {
-        return `${minutes}m`;
-    } else {
-        return `${seconds}s`;
+    try {
+        const response = await authFetch(`${API_URL}/auth/verify`);
+        const data = await response.json();
+        
+        if (!data.valid) {
+            localStorage.clear();
+            window.location.href = 'login.html';
+            return false;
+        }
+        return true;
+    } catch (error) {
+        console.error('Token verification failed:', error);
+        window.location.href = 'login.html';
+        return false;
     }
 }
 
-// Parse duration string to seconds for sorting
+// Parse duration to seconds for sorting
 function parseDurationToSeconds(durationStr) {
     if (!durationStr || durationStr === 'Unknown') return 0;
     
     let totalSeconds = 0;
-    
-    // Match days
     const daysMatch = durationStr.match(/(\d+)d/);
     if (daysMatch) totalSeconds += parseInt(daysMatch[1]) * 86400;
     
-    // Match hours
     const hoursMatch = durationStr.match(/(\d+)h/);
     if (hoursMatch) totalSeconds += parseInt(hoursMatch[1]) * 3600;
     
-    // Match minutes
     const minutesMatch = durationStr.match(/(\d+)m/);
     if (minutesMatch) totalSeconds += parseInt(minutesMatch[1]) * 60;
     
-    // Match seconds
     const secondsMatch = durationStr.match(/(\d+)s/);
     if (secondsMatch) totalSeconds += parseInt(secondsMatch[1]);
     
     return totalSeconds;
 }
 
-// Sort services based on current column and direction
+// Sort services
 function sortServices(services) {
     const sorted = [...services];
     
@@ -106,16 +135,18 @@ function sortServices(services) {
     return sorted;
 }
 
-// Render the table with current sort
+// Render table
 function renderTable(services) {
     if (!servicesTableBody) return;
     
     if (!services || services.length === 0) {
-        servicesTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:40px;">✅ No critical services found</td></tr>';
+        servicesTableBody.innerHTML = '<tr><td colspan="4" class="loading-cell">No critical services found</td></tr>';
+        if (serviceCountEl) serviceCountEl.textContent = '0';
         return;
     }
     
-    // Sort services
+    if (serviceCountEl) serviceCountEl.textContent = services.length;
+    
     const sortedServices = sortServices(services);
     
     let html = '';
@@ -123,26 +154,19 @@ function renderTable(services) {
         let output = service.output || '';
         if (output.length > 100) output = output.substring(0, 100) + '...';
         
-        // Determine color based on duration severity
         const durationSeconds = parseDurationToSeconds(service.duration);
-        let durationColor = '#aaa';
-        if (durationSeconds > 86400) durationColor = '#ff4444';      // > 24 hours
-        else if (durationSeconds > 28800) durationColor = '#ff8844'; // > 8 hours
-        else if (durationSeconds > 3600) durationColor = '#ffaa44';  // > 1 hour
-        
-        // Add arrow indicator for duration column
-        let durationDisplay = service.duration;
-        if (currentSort.column === 'duration') {
-            durationDisplay = (currentSort.direction === 'desc' ? '▼ ' : '▲ ') + durationDisplay;
-        }
+        let durationColor = '#8b949e';
+        if (durationSeconds > 86400) durationColor = '#d44a3a';
+        else if (durationSeconds > 28800) durationColor = '#ff9830';
+        else if (durationSeconds > 3600) durationColor = '#e6edf3';
         
         html += `
             <tr>
                 <td class="host-name">${escapeHtml(service.host)}</td>
                 <td class="service-name">${escapeHtml(service.service)}</td>
                 <td class="service-output" title="${escapeHtml(service.output || '')}">${escapeHtml(output)}</td>
-                <td style="color: ${durationColor}; font-family: monospace; white-space: nowrap;">
-                    ${escapeHtml(durationDisplay)}
+                <td style="color: ${durationColor}; font-family: monospace;">
+                    ${escapeHtml(service.duration)}
                 </td>
             </tr>
         `;
@@ -153,41 +177,37 @@ function renderTable(services) {
 // Sort by column
 function sortBy(column) {
     if (currentSort.column === column) {
-        // Toggle direction
         currentSort.direction = currentSort.direction === 'desc' ? 'asc' : 'desc';
     } else {
-        // New column, default to descending for duration, ascending for others
         currentSort.column = column;
         currentSort.direction = column === 'duration' ? 'desc' : 'asc';
     }
     
-    // Update table headers to show sort indicator
-    updateSortIndicators();
-    
-    // Re-render with new sort
     renderTable(cachedServices);
 }
 
-// Update sort indicators on table headers
-function updateSortIndicators() {
+// Add sort event listeners
+function initSortListeners() {
     const headers = document.querySelectorAll('.sortable-header');
     headers.forEach(header => {
-        const column = header.getAttribute('data-column');
-        if (column === currentSort.column) {
-            header.classList.add('active');
-            header.setAttribute('data-direction', currentSort.direction);
-        } else {
-            header.classList.remove('active');
-            header.setAttribute('data-direction', '');
-        }
+        header.addEventListener('click', () => {
+            const column = header.getAttribute('data-column');
+            if (column) sortBy(column);
+        });
     });
 }
 
-// Fetch all counts
+// Fetch counts
 async function fetchCounts() {
     try {
-        const response = await fetch(`${API_URL}/api/all`);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const response = await authFetch(`${API_URL}/api/all`);
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+            throw new Error('HTTP ' + response.status);
+        }
         const data = await response.json();
         
         if (criticalEl) criticalEl.textContent = data.critical;
@@ -195,6 +215,9 @@ async function fetchCounts() {
         if (unknownEl) unknownEl.textContent = data.unknown;
         if (okEl) okEl.textContent = data.ok;
         if (totalEl) totalEl.textContent = data.total;
+        
+        // Update service count badge to match card
+        if (serviceCountEl) serviceCountEl.textContent = data.critical;
         
         return data;
     } catch (error) {
@@ -204,34 +227,54 @@ async function fetchCounts() {
     }
 }
 
-// Fetch critical services list with duration
+// Fetch critical services
 async function fetchCriticalServices() {
     try {
-        const response = await fetch(`${API_URL}/api/critical/list`);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const response = await authFetch(`${API_URL}/api/critical/list`);
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+            throw new Error('HTTP ' + response.status);
+        }
         const data = await response.json();
         
-        if (!data.critical_services || data.critical_services.length === 0) {
-            cachedServices = [];
-            renderTable([]);
-            return;
-        }
-        
-        // Store raw services for sorting
-        cachedServices = data.critical_services;
-        
-        // Render with current sort
+        cachedServices = data.critical_services || [];
         renderTable(cachedServices);
         
     } catch (error) {
         console.error('Error fetching services:', error);
         if (servicesTableBody) {
-            servicesTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:40px; color:#ff6b6b;">❌ Error loading services. Make sure proxy is running.</td></tr>';
+            servicesTableBody.innerHTML = '<tr><td colspan="4" class="loading-cell">Error loading services</td></tr>';
         }
     }
 }
 
-// Helper: Escape HTML
+// Add logout button to dashboard
+function addLogoutButton() {
+    const header = document.querySelector('.content-header');
+    if (header && !document.getElementById('logoutBtn')) {
+        const logoutBtn = document.createElement('button');
+        logoutBtn.id = 'logoutBtn';
+        logoutBtn.textContent = 'Logout';
+        logoutBtn.className = 'logout-btn';
+        logoutBtn.style.cssText = 'background-color: #21262d; border: 1px solid #30363d; color: #e6edf3; padding: 8px 16px; border-radius: 6px; margin-left: 12px; cursor: pointer;';
+        logoutBtn.onclick = () => {
+            authFetch(`${API_URL}/auth/logout`, { method: 'POST' }).finally(() => {
+                localStorage.clear();
+                window.location.href = 'logout.html';
+            });
+        };
+        
+        const refreshBtn = document.querySelector('.refresh-btn');
+        if (refreshBtn && refreshBtn.parentNode) {
+            refreshBtn.parentNode.appendChild(logoutBtn);
+        }
+    }
+}
+
+// Escape HTML
 function escapeHtml(text) {
     if (!text) return '';
     return text.replace(/[&<>]/g, function(m) {
@@ -242,27 +285,25 @@ function escapeHtml(text) {
     });
 }
 
-// Refresh all data
+// Refresh all
 async function refreshAll() {
     updateTimestamp();
     await fetchCounts();
     await fetchCriticalServices();
 }
 
-// Add sort event listeners after DOM loads
-function initSortListeners() {
-    const headers = document.querySelectorAll('.sortable-header');
-    headers.forEach(header => {
-        header.addEventListener('click', () => {
-            const column = header.getAttribute('data-column');
-            sortBy(column);
-        });
-    });
+// Initialize
+async function init() {
+    const isValid = await verifyToken();
+    if (!isValid) return;
+    
+    updateTimestamp();
+    await fetchCounts();
+    await fetchCriticalServices();
+    addLogoutButton();
+    initSortListeners();
 }
 
-// Auto-refresh every 30 seconds
-refreshAll();
+init();
 setInterval(refreshAll, 30000);
-
-// Initialize sort listeners when page loads
-document.addEventListener('DOMContentLoaded', initSortListeners);
+setInterval(verifyToken, 300000);
