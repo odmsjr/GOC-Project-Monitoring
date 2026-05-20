@@ -15,7 +15,7 @@ function authFetch(url, options = {}) {
     
     if (!token) {
         window.location.href = 'login.html';
-        return Promise.reject('No token'); // ✅ Correct!
+        return Promise.reject('No token');
     }
     
     return fetch(url, {
@@ -32,22 +32,35 @@ function authFetch(url, options = {}) {
 const criticalEl = document.getElementById('critical');
 const warningEl = document.getElementById('warning');
 const unknownEl = document.getElementById('unknown');
-const okEl = document.getElementById('ok');
-const totalEl = document.getElementById('total');
 const servicesTableBody = document.getElementById('servicesTableBody');
-const serviceCountEl = document.getElementById('serviceCount');
 const updateTimeSidebar = document.getElementById('updateTimeSidebar');
+const sectionTitle = document.getElementById('sectionTitle');
 
-// Store raw services data for sorting
-let cachedServices = [];
+// Filter Elements
+const searchHostInput = document.getElementById('searchHost');
+const searchServiceInput = document.getElementById('searchService');
 
-// Current sort state (default: duration desc)
+// Store raw services data for each type
+let cachedCriticalServices = [];
+let cachedWarningServices = [];
+let cachedUnknownServices = [];
+
+// Current active table type
+let currentTableType = 'critical'; // 'critical', 'warning', 'unknown'
+
+// Current filter values
+let currentFilters = {
+    host: '',
+    service: ''
+};
+
+// Current sort state
 let currentSort = {
     column: 'duration',
     direction: 'desc'
 };
 
-// Update timestamp in sidebar
+// Update timestamp
 function updateTimestamp() {
     const now = new Date();
     if (updateTimeSidebar) {
@@ -100,6 +113,20 @@ function parseDurationToSeconds(durationStr) {
     return totalSeconds;
 }
 
+// Get current services based on active table type
+function getCurrentServices() {
+    switch (currentTableType) {
+        case 'critical':
+            return cachedCriticalServices;
+        case 'warning':
+            return cachedWarningServices;
+        case 'unknown':
+            return cachedUnknownServices;
+        default:
+            return cachedCriticalServices;
+    }
+}
+
 // Sort services
 function sortServices(services) {
     const sorted = [...services];
@@ -135,24 +162,49 @@ function sortServices(services) {
     return sorted;
 }
 
-// Render table
-function renderTable(services) {
+// Filter services based on search criteria
+function filterServices(services) {
+    if (!services || services.length === 0) return [];
+    
+    return services.filter(service => {
+        // Filter by host name
+        if (currentFilters.host && !service.host.toLowerCase().includes(currentFilters.host.toLowerCase())) {
+            return false;
+        }
+        
+        // Filter by service name
+        if (currentFilters.service && !service.service.toLowerCase().includes(currentFilters.service.toLowerCase())) {
+            return false;
+        }
+        
+        return true;
+    });
+}
+
+// Render table with current filters and sort
+function renderTable() {
     if (!servicesTableBody) return;
     
-    if (!services || services.length === 0) {
-        servicesTableBody.innerHTML = '<tr><td colspan="4" class="loading-cell">No critical services found</td></tr>';
-        if (serviceCountEl) serviceCountEl.textContent = '0';
+    const services = getCurrentServices();
+    const filteredServices = filterServices(services);
+    
+    if (!filteredServices || filteredServices.length === 0) {
+        let emptyMessage = '';
+        if (currentTableType === 'critical') emptyMessage = 'No critical services found';
+        else if (currentTableType === 'warning') emptyMessage = 'No warning services found';
+        else emptyMessage = 'No unknown services found';
+        
+        servicesTableBody.innerHTML = `</td><td colspan="4" class="loading-cell">${emptyMessage}</td></tr>`;
         return;
     }
     
-    if (serviceCountEl) serviceCountEl.textContent = services.length;
-    
-    const sortedServices = sortServices(services);
+    // Sort filtered services
+    const sortedServices = sortServices(filteredServices);
     
     let html = '';
     for (const service of sortedServices) {
         let output = service.output || '';
-        if (output.length > 100) output = output.substring(0, 100) + '...';
+        if (output.length > 150) output = output.substring(0, 150) + '...';
         
         const durationSeconds = parseDurationToSeconds(service.duration);
         let durationColor = '#8b949e';
@@ -165,7 +217,7 @@ function renderTable(services) {
                 <td class="host-name">${escapeHtml(service.host)}</td>
                 <td class="service-name">${escapeHtml(service.service)}</td>
                 <td class="service-output" title="${escapeHtml(service.output || '')}">${escapeHtml(output)}</td>
-                <td style="color: ${durationColor}; font-family: monospace;">
+                <td style="color: ${durationColor}; font-family: monospace; white-space: nowrap;">
                     ${escapeHtml(service.duration)}
                 </td>
             </tr>
@@ -183,10 +235,27 @@ function sortBy(column) {
         currentSort.direction = column === 'duration' ? 'desc' : 'asc';
     }
     
-    renderTable(cachedServices);
+    renderTable();
 }
 
-// Add sort event listeners
+// Initialize filter event listeners
+function initFilterListeners() {
+    if (searchHostInput) {
+        searchHostInput.addEventListener('input', (e) => {
+            currentFilters.host = e.target.value;
+            renderTable();
+        });
+    }
+    
+    if (searchServiceInput) {
+        searchServiceInput.addEventListener('input', (e) => {
+            currentFilters.service = e.target.value;
+            renderTable();
+        });
+    }
+}
+
+// Initialize sort event listeners
 function initSortListeners() {
     const headers = document.querySelectorAll('.sortable-header');
     headers.forEach(header => {
@@ -195,6 +264,47 @@ function initSortListeners() {
             if (column) sortBy(column);
         });
     });
+}
+
+// Update active card highlight
+function updateActiveCard() {
+    // Remove active class from all cards
+    document.querySelectorAll('.stat-card').forEach(card => {
+        card.classList.remove('active');
+    });
+    
+    // Add active class to current card and update title
+    if (currentTableType === 'critical') {
+        document.querySelector('.stat-card.critical')?.classList.add('active');
+        if (sectionTitle) sectionTitle.textContent = 'Critical Services';
+    } else if (currentTableType === 'warning') {
+        document.querySelector('.stat-card.warning')?.classList.add('active');
+        if (sectionTitle) sectionTitle.textContent = 'Warning Services';
+    } else if (currentTableType === 'unknown') {
+        document.querySelector('.stat-card.unknown')?.classList.add('active');
+        if (sectionTitle) sectionTitle.textContent = 'Unknown Services';
+    }
+}
+
+// Show Critical services
+function showCritical() {
+    currentTableType = 'critical';
+    updateActiveCard();
+    renderTable();
+}
+
+// Show Warning services
+function showWarning() {
+    currentTableType = 'warning';
+    updateActiveCard();
+    renderTable();
+}
+
+// Show Unknown services
+function showUnknown() {
+    currentTableType = 'unknown';
+    updateActiveCard();
+    renderTable();
 }
 
 // Fetch counts
@@ -213,11 +323,6 @@ async function fetchCounts() {
         if (criticalEl) criticalEl.textContent = data.critical;
         if (warningEl) warningEl.textContent = data.warning;
         if (unknownEl) unknownEl.textContent = data.unknown;
-        if (okEl) okEl.textContent = data.ok;
-        if (totalEl) totalEl.textContent = data.total;
-        
-        // Update service count badge to match card
-        if (serviceCountEl) serviceCountEl.textContent = data.critical;
         
         return data;
     } catch (error) {
@@ -227,7 +332,7 @@ async function fetchCounts() {
     }
 }
 
-// Fetch critical services
+// Fetch Critical services
 async function fetchCriticalServices() {
     try {
         const response = await authFetch(`${API_URL}/api/critical/list`);
@@ -239,19 +344,52 @@ async function fetchCriticalServices() {
             throw new Error('HTTP ' + response.status);
         }
         const data = await response.json();
-        
-        cachedServices = data.critical_services || [];
-        renderTable(cachedServices);
-        
+        cachedCriticalServices = data.critical_services || [];
     } catch (error) {
-        console.error('Error fetching services:', error);
-        if (servicesTableBody) {
-            servicesTableBody.innerHTML = '<tr><td colspan="4" class="loading-cell">Error loading services</td></tr>';
-        }
+        console.error('Error fetching critical services:', error);
+        cachedCriticalServices = [];
     }
 }
 
-// Add logout button to dashboard
+// Fetch Warning services
+async function fetchWarningServices() {
+    try {
+        const response = await authFetch(`${API_URL}/api/warning/list`);
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+            throw new Error('HTTP ' + response.status);
+        }
+        const data = await response.json();
+        cachedWarningServices = data.warning_services || [];
+    } catch (error) {
+        console.error('Error fetching warning services:', error);
+        cachedWarningServices = [];
+    }
+}
+
+// Fetch Unknown services
+async function fetchUnknownServices() {
+    try {
+        const response = await authFetch(`${API_URL}/api/unknown/list`);
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+            throw new Error('HTTP ' + response.status);
+        }
+        const data = await response.json();
+        cachedUnknownServices = data.unknown_services || [];
+    } catch (error) {
+        console.error('Error fetching unknown services:', error);
+        cachedUnknownServices = [];
+    }
+}
+
+// Add logout button
 function addLogoutButton() {
     const header = document.querySelector('.content-header');
     if (header && !document.getElementById('logoutBtn')) {
@@ -285,14 +423,17 @@ function escapeHtml(text) {
     });
 }
 
-// Refresh all
+// Refresh all data
 async function refreshAll() {
     updateTimestamp();
     await fetchCounts();
     await fetchCriticalServices();
+    await fetchWarningServices();
+    await fetchUnknownServices();
+    renderTable();
 }
 
-// Initialize
+// Initialize dashboard
 async function init() {
     const isValid = await verifyToken();
     if (!isValid) return;
@@ -300,10 +441,22 @@ async function init() {
     updateTimestamp();
     await fetchCounts();
     await fetchCriticalServices();
+    await fetchWarningServices();
+    await fetchUnknownServices();
     addLogoutButton();
     initSortListeners();
+    initFilterListeners();
+    updateActiveCard();
+    renderTable();
 }
 
+// Make functions available globally
+window.refreshAll = refreshAll;
+window.showCritical = showCritical;
+window.showWarning = showWarning;
+window.showUnknown = showUnknown;
+
+// Start the dashboard
 init();
 setInterval(refreshAll, 30000);
 setInterval(verifyToken, 300000);

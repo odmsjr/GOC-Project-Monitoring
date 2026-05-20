@@ -1,9 +1,10 @@
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import requests
 import time
 import json
 import secrets
+import os
 
 app = Flask(__name__)
 CORS(app, origins='*', allow_headers=['Content-Type', 'centreon-auth-token', 'X-Auth-Token'], supports_credentials=True)
@@ -23,12 +24,10 @@ def get_auth_token(username=None, password=None):
     if TOKEN_CACHE["token"] and TOKEN_CACHE["expires"] > now:
         return TOKEN_CACHE["token"]
     
-    # Use provided credentials or default
     if username and password:
         use_username = username
         use_password = password
     else:
-        # For backward compatibility, use default credentials
         use_username = "demesao"
         use_password = "ChittyChittyBangBang!"
     
@@ -121,7 +120,6 @@ def auth_login():
         return jsonify({"success": False, "message": "Username and password required"}), 400
     
     try:
-        # Authenticate with Centreon API
         auth_response = requests.post(
             f"{CENTREON_URL}?action=authenticate",
             data={"username": username, "password": password},
@@ -135,10 +133,8 @@ def auth_login():
         if not token:
             return jsonify({"success": False, "message": "Invalid username or password"}), 401
         
-        # Generate session token
         session_token = secrets.token_urlsafe(32)
         
-        # Store session (expires in 1 hour)
         active_sessions[session_token] = {
             "username": username,
             "token": token,
@@ -185,15 +181,41 @@ def auth_logout():
     
     return jsonify({"success": True})
 
+# ========== WEBSITE ENDPOINTS ==========
+
+@app.route('/website/<path:filename>')
+def serve_website(filename):
+    """Serve website files"""
+    return send_from_directory('website', filename)
+
+@app.route('/login')
+def login_page():
+    return send_from_directory('website', 'login.html')
+
+@app.route('/dashboard')
+def dashboard_page():
+    return send_from_directory('website', 'index.html')
+
+@app.route('/logout')
+def logout_page():
+    return send_from_directory('website', 'logout.html')
+
+@app.route('/style.css')
+def serve_css():
+    return send_from_directory('website', 'style.css')
+
+@app.route('/script.js')
+def serve_js():
+    return send_from_directory('website', 'script.js')
+
 # ========== API ENDPOINTS ==========
 
 @app.route('/')
 def health():
-    return jsonify({"status": "ok", "message": "Centreon Proxy for Grafana"})
+    return jsonify({"status": "ok", "message": "Centreon Proxy"})
 
 @app.route('/api/all', methods=['GET'])
 def get_all_counts():
-    """Get counts matching Centreon UI's unhandled + ok views"""
     session = get_session_token()
     if not session:
         return jsonify({"error": "Unauthorized"}), 401
@@ -264,8 +286,7 @@ def get_critical_list():
     
     services = get_services_by_status("critical", "unhandled", session['token'])
     result = []
-    for s in services[:200]:
-        # Calculate duration in critical state
+    for s in services[:500]:
         last_change = s.get('last_state_change', 0)
         if isinstance(last_change, str):
             try:
@@ -277,7 +298,6 @@ def get_critical_list():
         if last_change:
             duration_seconds = int(time.time() - last_change)
         
-        # Format duration
         if duration_seconds < 60:
             duration_str = f"{duration_seconds}s"
         elif duration_seconds < 3600:
@@ -294,11 +314,99 @@ def get_critical_list():
         result.append({
             "host": s.get('name', s.get('host_name', '')),
             "service": s.get('description', ''),
-            "output": (s.get('output', '')[:150] + '...') if len(s.get('output', '')) > 150 else s.get('output', ''),
+            "output": (s.get('output', '')[:200] + '...') if len(s.get('output', '')) > 200 else s.get('output', ''),
             "duration": duration_str
         })
     return jsonify({
         "critical_services": result,
+        "total": len(services)
+    })
+
+@app.route('/api/warning/list', methods=['GET'])
+def get_warning_list():
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("warning", "unhandled", session['token'])
+    result = []
+    for s in services[:500]:
+        last_change = s.get('last_state_change', 0)
+        if isinstance(last_change, str):
+            try:
+                last_change = int(last_change)
+            except:
+                last_change = 0
+        
+        duration_seconds = 0
+        if last_change:
+            duration_seconds = int(time.time() - last_change)
+        
+        if duration_seconds < 60:
+            duration_str = f"{duration_seconds}s"
+        elif duration_seconds < 3600:
+            duration_str = f"{duration_seconds // 60}m"
+        elif duration_seconds < 86400:
+            hours = duration_seconds // 3600
+            minutes = (duration_seconds % 3600) // 60
+            duration_str = f"{hours}h {minutes}m"
+        else:
+            days = duration_seconds // 86400
+            hours = (duration_seconds % 86400) // 3600
+            duration_str = f"{days}d {hours}h"
+        
+        result.append({
+            "host": s.get('name', s.get('host_name', '')),
+            "service": s.get('description', ''),
+            "output": (s.get('output', '')[:200] + '...') if len(s.get('output', '')) > 200 else s.get('output', ''),
+            "duration": duration_str
+        })
+    return jsonify({
+        "warning_services": result,
+        "total": len(services)
+    })
+
+@app.route('/api/unknown/list', methods=['GET'])
+def get_unknown_list():
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    services = get_services_by_status("unknown", "unhandled", session['token'])
+    result = []
+    for s in services[:500]:
+        last_change = s.get('last_state_change', 0)
+        if isinstance(last_change, str):
+            try:
+                last_change = int(last_change)
+            except:
+                last_change = 0
+        
+        duration_seconds = 0
+        if last_change:
+            duration_seconds = int(time.time() - last_change)
+        
+        if duration_seconds < 60:
+            duration_str = f"{duration_seconds}s"
+        elif duration_seconds < 3600:
+            duration_str = f"{duration_seconds // 60}m"
+        elif duration_seconds < 86400:
+            hours = duration_seconds // 3600
+            minutes = (duration_seconds % 3600) // 60
+            duration_str = f"{hours}h {minutes}m"
+        else:
+            days = duration_seconds // 86400
+            hours = (duration_seconds % 86400) // 3600
+            duration_str = f"{days}d {hours}h"
+        
+        result.append({
+            "host": s.get('name', s.get('host_name', '')),
+            "service": s.get('description', ''),
+            "output": (s.get('output', '')[:200] + '...') if len(s.get('output', '')) > 200 else s.get('output', ''),
+            "duration": duration_str
+        })
+    return jsonify({
+        "unknown_services": result,
         "total": len(services)
     })
 
@@ -416,6 +524,7 @@ if __name__ == '__main__':
     print("POST http://localhost:5000/auth/login - Login")
     print("GET http://localhost:5000/api/all - Get counts")
     print("GET http://localhost:5000/api/critical/list - Get critical services")
+    print("GET http://localhost:5000/api/warning/list - Get warning services")
+    print("GET http://localhost:5000/api/unknown/list - Get unknown services")
     print("================\n")
     app.run(host='0.0.0.0', port=5000, debug=False)
-

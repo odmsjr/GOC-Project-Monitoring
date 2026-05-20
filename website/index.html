@@ -14,7 +14,7 @@
 </head>
 <body>
     <div class="app-container">
-        <!-- Sidebar -->
+        <!-- LEFT SIDEBAR -->
         <aside class="sidebar">
             <div class="logo">
                 <span class="logo-icon">📊</span>
@@ -34,7 +34,7 @@
             </div>
         </aside>
 
-        <!-- Main Content -->
+        <!-- MAIN CONTENT -->
         <main class="main-content">
             <!-- Header -->
             <div class="content-header">
@@ -42,37 +42,43 @@
                 <button class="refresh-btn" onclick="refreshAll()">Refresh</button>
             </div>
 
-            <!-- Stats Grid - 4 Cards -->
-            <div class="stats-grid">
-                <div class="stat-card critical">
-                    <div class="stat-number" id="critical">--</div>
-                    <div class="stat-label">CRITICAL</div>
+            <!-- Top Row: Filters (LEFT) + Status Cards (RIGHT) -->
+            <div class="top-row">
+                <!-- Filter Section - LEFT SIDE -->
+                <div class="filter-section">
+                    <div class="filter-controls-vertical">
+                        <div class="filter-input-group">
+                            <label>Search Host</label>
+                            <input type="text" id="searchHost" placeholder="Filter by host name..." class="filter-input">
+                        </div>
+                        <div class="filter-input-group">
+                            <label>Search Service</label>
+                            <input type="text" id="searchService" placeholder="Filter by service name..." class="filter-input">
+                        </div>
+                    </div>
                 </div>
-                <div class="stat-card warning">
-                    <div class="stat-number" id="warning">--</div>
-                    <div class="stat-label">WARNING</div>
-                </div>
-                <div class="stat-card unknown">
-                    <div class="stat-number" id="unknown">--</div>
-                    <div class="stat-label">UNKNOWN</div>
-                </div>
-                <div class="stat-card ok">
-                    <div class="stat-number" id="ok">--</div>
-                    <div class="stat-label">OK</div>
+
+                <!-- Status Cards - RIGHT SIDE -->
+                <div class="stats-grid">
+                    <div class="stat-card critical" onclick="showCritical()">
+                        <div class="stat-number" id="critical">--</div>
+                        <div class="stat-label">CRITICAL</div>
+                    </div>
+                    <div class="stat-card warning" onclick="showWarning()">
+                        <div class="stat-number" id="warning">--</div>
+                        <div class="stat-label">WARNING</div>
+                    </div>
+                    <div class="stat-card unknown" onclick="showUnknown()">
+                        <div class="stat-number" id="unknown">--</div>
+                        <div class="stat-label">UNKNOWN</div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Total Card -->
-            <div class="total-card">
-                <div class="total-number" id="total">--</div>
-                <div class="total-label">TOTAL SERVICES</div>
-            </div>
-
-            <!-- Critical Services Table -->
+            <!-- Services Table -->
             <div class="services-section">
                 <div class="section-header">
-                    <h3 class="section-title">Critical Services</h3>
-                    <span class="service-count" id="serviceCount">0</span>
+                    <h3 class="section-title" id="sectionTitle">Critical Services</h3>
                 </div>
                 <div class="table-wrapper">
                     <table class="services-table">
@@ -86,7 +92,7 @@
                         </thead>
                         <tbody id="servicesTableBody">
                             <tr>
-                                <td colspan="4" class="loading-cell">Loading critical services...</td>
+                                <td colspan="4" class="loading-cell">Loading services...</td>
                             </tr>
                         </tbody>
                     </table>
