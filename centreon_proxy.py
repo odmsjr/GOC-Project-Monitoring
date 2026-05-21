@@ -286,7 +286,7 @@ def get_critical_list():
     
     services = get_services_by_status("critical", "unhandled", session['token'])
     result = []
-    for s in services[:500000]:
+    for s in services:
         last_change = s.get('last_state_change', 0)
         if isinstance(last_change, str):
             try:
@@ -301,7 +301,7 @@ def get_critical_list():
         if duration_seconds < 60:
             duration_str = f"{duration_seconds}s"
         elif duration_seconds < 3600:
-            duration_str = f"{duration_seconds // 60}m {duration_seconds % 60}s"
+            duration_str = f"{duration_seconds // 60}m"
         elif duration_seconds < 86400:
             hours = duration_seconds // 3600
             minutes = (duration_seconds % 3600) // 60
@@ -311,11 +311,15 @@ def get_critical_list():
             hours = (duration_seconds % 86400) // 3600
             duration_str = f"{days}d {hours}h"
         
+        # Get poller name from the service data if available
+        poller = s.get('poller_name', s.get('instance_name', 'Unknown'))
+        
         result.append({
             "host": s.get('name', s.get('host_name', '')),
             "service": s.get('description', ''),
             "output": (s.get('output', '')[:200] + '...') if len(s.get('output', '')) > 200 else s.get('output', ''),
-            "duration": duration_str
+            "duration": duration_str,
+            "poller": poller  # ADD THIS LINE
         })
     return jsonify({
         "critical_services": result,

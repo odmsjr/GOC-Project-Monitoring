@@ -39,6 +39,11 @@ const sectionTitle = document.getElementById('sectionTitle');
 // Filter Elements
 const searchHostInput = document.getElementById('searchHost');
 const searchServiceInput = document.getElementById('searchService');
+const pollerFilterSelect = document.getElementById('pollerFilter');
+
+// Poller Grid Elements
+const pollerGrid = document.getElementById('pollerGrid');  
+
 
 // Store raw services data for each type
 let cachedCriticalServices = [];
@@ -51,7 +56,8 @@ let currentTableType = 'critical'; // 'critical', 'warning', 'unknown'
 // Current filter values
 let currentFilters = {
     host: '',
-    service: ''
+    service: '',
+    poller: 'all'  
 };
 
 // Current sort state
@@ -59,6 +65,11 @@ let currentSort = {
     column: 'duration',
     direction: 'desc'
 };
+
+// Poller data and state
+let pollerData = [];
+let currentPollerFilter = 'all';
+let pollerGridCollapsed = false;
 
 // Update timestamp
 function updateTimestamp() {
@@ -113,18 +124,32 @@ function parseDurationToSeconds(durationStr) {
     return totalSeconds;
 }
 
-// Get current services based on active table type
+// Get current services based on active table type and apply poller filter
 function getCurrentServices() {
+    let services;
     switch (currentTableType) {
         case 'critical':
-            return cachedCriticalServices;
+            services = cachedCriticalServices;
+            break;
         case 'warning':
-            return cachedWarningServices;
+            services = cachedWarningServices;
+            break;
         case 'unknown':
-            return cachedUnknownServices;
+            services = cachedUnknownServices;
+            break;
         default:
-            return cachedCriticalServices;
+            services = cachedCriticalServices;
     }
+    
+    // Apply poller filter if selected
+    if (currentPollerFilter !== 'all') {
+        services = services.filter(service => {
+            const servicePoller = service.poller || '';
+            return servicePoller === currentPollerFilter;
+        });
+    }
+    
+    return services;
 }
 
 // Sort services
@@ -175,6 +200,14 @@ function filterServices(services) {
         // Filter by service name
         if (currentFilters.service && !service.service.toLowerCase().includes(currentFilters.service.toLowerCase())) {
             return false;
+        }
+        
+        // Filter by poller (if not 'all')
+        if (currentFilters.poller !== 'all') {
+            const servicePoller = service.poller || '';
+            if (!servicePoller.includes(currentFilters.poller)) {
+                return false;
+            }
         }
         
         return true;
@@ -250,6 +283,14 @@ function initFilterListeners() {
     if (searchServiceInput) {
         searchServiceInput.addEventListener('input', (e) => {
             currentFilters.service = e.target.value;
+            renderTable();
+        });
+    }
+    
+    // ADD THIS POLLER LISTENER
+    if (pollerFilterSelect) {
+        pollerFilterSelect.addEventListener('change', (e) => {
+            currentFilters.poller = e.target.value;
             renderTable();
         });
     }
@@ -387,6 +428,104 @@ async function fetchUnknownServices() {
         console.error('Error fetching unknown services:', error);
         cachedUnknownServices = [];
     }
+}
+
+// Toggle poller summary collapse/expand
+function togglePollerSummary() {
+    const pollerGrid = document.getElementById('pollerGrid');
+    const collapseBtn = document.querySelector('.collapse-btn');
+    
+    if (pollerGrid.classList.contains('collapsed')) {
+        pollerGrid.classList.remove('collapsed');
+        if (collapseBtn) collapseBtn.textContent = '−';
+    } else {
+        pollerGrid.classList.add('collapsed');
+        if (collapseBtn) collapseBtn.textContent = '+';
+    }
+}
+
+// Fetch poller summary data
+async function fetchPollerSummary() {
+    try {
+        const response = await authFetch(`${API_URL}/api/poller/summary`);
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+            throw new Error('HTTP ' + response.status);
+        }
+        const data = await response.json();
+        pollerData = data.pollers || [];
+        renderPollerGrid();
+        return data;
+    } catch (error) {
+        console.error('Error fetching poller summary:', error);
+        if (pollerGrid) {
+            pollerGrid.innerHTML = '<div class="loading-poller">❌ Error loading poller data</div>';
+        }
+        return null;
+    }
+}
+
+// Render poller cards
+function renderPollerGrid() {
+    if (!pollerGrid) return;
+    
+    if (!pollerData || pollerData.length === 0) {
+        pollerGrid.innerHTML = '<div class="loading-poller">No poller data available</div>';
+        return;
+    }
+    
+    let html = '';
+    
+    // Add "All Pollers" card first
+    let totalCritical = pollerData.reduce((sum, p) => sum + p.critical, 0);
+    let totalWarning = pollerData.reduce((sum, p) => sum + p.warning, 0);
+    let totalUnknown = pollerData.reduce((sum, p) => sum + p.unknown, 0);
+    
+    html += `
+        <div class="poller-card ${currentPollerFilter === 'all' ? 'active' : ''}" onclick="selectPoller('all')">
+            <div class="poller-name">📊 ALL POLLERS</div>
+            <div class="poller-stats">
+                <span class="poller-critical">🔴 ${totalCritical}</span>
+                <span class="poller-warning">🟠 ${totalWarning}</span>
+                <span class="poller-unknown">⚪ ${totalUnknown}</span>
+            </div>
+        </div>
+    `;
+    
+    // Add individual poller cards
+    for (const poller of pollerData) {
+        const isActive = currentPollerFilter === poller.name;
+        html += `
+            <div class="poller-card ${isActive ? 'active' : ''}" onclick="selectPoller('${escapeHtml(poller.name)}')">\n                <div class="poller-name">📡 ${escapeHtml(poller.name)}</div>
+                <div class="poller-stats">
+                    <span class="poller-critical">🔴 ${poller.critical}</span>
+                    <span class="poller-warning">🟠 ${poller.warning}</span>
+                    <span class="poller-unknown">⚪ ${poller.unknown}</span>
+                </div>
+            </div>
+        `;
+    }
+    
+    pollerGrid.innerHTML = html;
+}
+
+// Select a poller to filter
+function selectPoller(pollerName) {
+    if (currentPollerFilter === pollerName) {
+        // If clicking the same poller, clear filter
+        currentPollerFilter = 'all';
+    } else {
+        currentPollerFilter = pollerName;
+    }
+    
+    // Update UI to show active card
+    renderPollerGrid();
+    
+    // Apply filter to current table
+    renderTable();
 }
 
 // Add logout button
