@@ -478,10 +478,15 @@ async function init() {
 }
 
 window.refreshAll = refreshAll;
+window.refreshDashboard = refreshAll;
 window.showCritical = showCritical;
 window.showWarning = showWarning;
 window.showUnknown = showUnknown;
 
-init();
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof init === 'function') {
+        init();
+    }
+});
 setInterval(refreshAll, 30000);
 setInterval(verifyToken, 300000);

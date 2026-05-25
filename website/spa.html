@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centreon Dashboard | SPA</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Page containers */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        
+        /* Pollers page specific styles */
+        .pollers-container {
+            background-color: #161b22;
+            border-radius: 12px;
+            border: 1px solid #30363d;
+            overflow-x: auto;
+        }
+        
+        .pollers-header {
+            padding: 20px;
+            border-bottom: 1px solid #30363d;
+        }
+        
+        .pollers-header h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #e6edf3;
+            margin-bottom: 16px;
+        }
+        
+        .search-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 10px 14px;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            color: #e6edf3;
+            font-size: 13px;
+        }
+        
+        .pollers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        
+        .pollers-table th {
+            text-align: left;
+            padding: 12px 16px;
+            background-color: #0d1117;
+            color: #8b949e;
+            font-weight: 600;
+            border-bottom: 1px solid #30363d;
+            white-space: nowrap;
+        }
+        
+        .pollers-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #21262d;
+            color: #e6edf3;
+        }
+        
+        .pollers-table tr:hover td {
+            background-color: #21262d;
+        }
+        
+        .poller-name {
+            font-weight: 600;
+            color: #88ccff;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .status-enabled {
+            background-color: #1a4731;
+            color: #3fb950;
+        }
+        
+        .yes-badge {
+            color: #3fb950;
+            font-weight: 600;
+        }
+        
+        .no-badge {
+            color: #f85149;
+            font-weight: 600;
+        }
+        
+        .action-icon {
+            cursor: pointer;
+            font-size: 16px;
+            opacity: 0.7;
+            padding: 0 4px;
+        }
+        
+        .action-icon:hover {
+            opacity: 1;
+        }
+        
+        .table-count {
+            padding: 12px 20px;
+            border-top: 1px solid #30363d;
+            color: #8b949e;
+            font-size: 12px;
+            text-align: right;
+        }
+        
+        .loading-cell {
+            text-align: center;
+            padding: 48px !important;
+            color: #8b949e;
+        }
+    </style>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('centreon_auth_token')) {
+            window.location.href = 'login.html';
+        }
+    </script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">Centreon</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-page="dashboard">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-page="pollers">
+                    <span class="nav-icon">📡</span>
+                    <span class="nav-text">Pollers</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="refresh-info">
+                    <span class="refresh-icon">🔄</span>
+                    <span class="refresh-text" id="updateTimeSidebar">--:--:--</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1 id="pageTitle">Service Status Dashboard</h1>
+                <button class="refresh-btn" id="refreshBtn">🔄 Refresh</button>
+            </div>
+            
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page active">
+                <!-- Filters Row -->
+                <div class="top-row">
+                    <div class="filter-section">
+                        <div class="filter-controls-vertical">
+                            <div class="filter-input-group">
+                                <label>Search Host</label>
+                                <input type="text" id="searchHost" placeholder="Filter by host name..." class="filter-input">
+                            </div>
+                            <div class="filter-input-group">
+                                <label>Search Service</label>
+                                <input type="text" id="searchService" placeholder="Filter by service name..." class="filter-input">
+                            </div>
+                            <div class="filter-input-group">
+                                <label>Poller</label>
+                                <select id="pollerFilter" class="filter-select">
+                                    <option value="all">All Pollers</option>
+                                    <option value="ATPDPoller">ATPDPoller</option>
+                                    <option value="BTLPoller">BTLPoller</option>
+                                    <option value="Central">Central</option>
+                                    <option value="DDPoller">DDPoller</option>
+                                    <option value="GCPoller">GCPoller</option>
+                                    <option value="GDC1PollerA">GDC1PollerA</option>
+                                    <option value="GDC1PollerB">GDC1PollerB</option>
+                                    <option value="GDC1PollerC">GDC1PollerC</option>
+                                    <option value="GDC1Remote">GDC1Remote</option>
+                                    <option value="GDC2PollerA">GDC2PollerA</option>
+                                    <option value="GDC2PollerB">GDC2PollerB</option>
+                                    <option value="GDC2Remote">GDC2Remote</option>
+                                    <option value="IAHPoller">IAHPoller</option>
+                                    <option value="SGPoller">SGPoller</option>
+                                    <option value="TURRemote">TURRemote</option>
+                                    <option value="USADPollerA">USADPollerA</option>
+                                    <option value="USADPollerB">USADPollerB</option>
+                                    <option value="USADPollerC">USADPollerC</option>
+                                    <option value="USADRemote">USADRemote</option>
+                                    <option value="USCDPollerA">USCDPollerA</option>
+                                    <option value="USCDPollerB">USCDPollerB</option>
+                                    <option value="USCDRemote">USCDRemote</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card critical" onclick="showCritical()">
+                            <div class="stat-number" id="critical">--</div>
+                            <div class="stat-label">CRITICAL</div>
+                        </div>
+                        <div class="stat-card warning" onclick="showWarning()">
+                            <div class="stat-number" id="warning">--</div>
+                            <div class="stat-label">WARNING</div>
+                        </div>
+                        <div class="stat-card unknown" onclick="showUnknown()">
+                            <div class="stat-number" id="unknown">--</div>
+                            <div class="stat-label">UNKNOWN</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="services-section">
+                    <div class="section-header">
+                        <h3 class="section-title" id="sectionTitle">Critical Services</h3>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="services-table">
+                            <thead>
+                                <tr>
+                                    <th class="sortable-header" data-column="host">Host</th>
+                                    <th class="sortable-header" data-column="service">Service</th>
+                                    <th>Output</th>
+                                    <th class="sortable-header" data-column="duration">Duration</th>
+                                </tr>
+                            </thead>
+                            <tbody id="servicesTableBody">
+                                <tr><td colspan="4" class="loading-cell">Loading services...</div></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pollers Page -->
+            <div id="pollersPage" class="page">
+                <div class="pollers-container">
+                    <div class="pollers-header">
+                        <h2>📡 Poller Status</h2>
+                        <div class="search-bar">
+                            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by poller name, address, or type...">
+                        </div>
+                    </div>
+                    <div class="pollers-table-wrapper">
+                        <table class="pollers-table" id="pollersTable">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Address</th>
+                                    <th>Server type</th>
+                                    <th>Is running ?</th>
+                                    <th>Conf Changed !</th>
+                                    <th>PID</th>
+                                    <th>Uptime</th>
+                                    <th>Last Update</th>
+                                    <th>Version</th>
+                                    <th>Default</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                    <th>Options</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pollersTableBody">
+                                <tr><td colspan="13" class="loading-cell">Loading pollers...</div></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-count" id="tableCount">Showing 0 pollers</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ============================================================
+        // DASHBOARD LOGIC
+        // ============================================================
+        
+        const API_URL = 'http://192.168.18.134:5000';
+        
+        let cachedCriticalServices = [];
+        let cachedWarningServices = [];
+        let cachedUnknownServices = [];
+        let currentTableType = 'critical';
+        let currentFilters = { host: '', service: '', poller: 'all' };
+        let currentSort = { column: 'duration', direction: 'desc' };
+        
+        function authFetch(url, options = {}) {
+            const token = localStorage.getItem('centreon_auth_token');
+            return fetch(url, {
+                ...options,
+                headers: { ...options.headers, 'Content-Type': 'application/json', 'X-Auth-Token': token }
+            });
+        }
+        
+        function parseDurationToSeconds(durationStr) {
+            if (!durationStr || durationStr === 'Unknown') return 0;
+            let total = 0;
+            const days = durationStr.match(/(\d+)d/);
+            const hours = durationStr.match(/(\d+)h/);
+            const minutes = durationStr.match(/(\d+)m/);
+            const seconds = durationStr.match(/(\d+)s/);
+            if (days) total += parseInt(days[1]) * 86400;
+            if (hours) total += parseInt(hours[1]) * 3600;
+            if (minutes) total += parseInt(minutes[1]) * 60;
+            if (seconds) total += parseInt(seconds[1]);
+            return total;
+        }
+        
+        function sortServices(services) {
+            return [...services].sort((a, b) => {
+                let valA, valB;
+                switch (currentSort.column) {
+                    case 'host': valA = a.host.toLowerCase(); valB = b.host.toLowerCase(); break;
+                    case 'service': valA = a.service.toLowerCase(); valB = b.service.toLowerCase(); break;
+                    case 'duration': valA = parseDurationToSeconds(a.duration); valB = parseDurationToSeconds(b.duration); break;
+                    default: valA = a.host.toLowerCase(); valB = b.host.toLowerCase();
+                }
+                return currentSort.direction === 'asc' ? (valA > valB ? 1 : -1) : (valA < valB ? 1 : -1);
+            });
+        }
+        
+        function getCurrentServices() {
+            let services;
+            switch (currentTableType) {
+                case 'critical': services = [...cachedCriticalServices]; break;
+                case 'warning': services = [...cachedWarningServices]; break;
+                case 'unknown': services = [...cachedUnknownServices]; break;
+                default: services = [...cachedCriticalServices];
+            }
+            if (currentFilters.poller !== 'all') {
+                services = services.filter(s => s.poller === currentFilters.poller);
+            }
+            if (currentFilters.host) {
+                services = services.filter(s => s.host.toLowerCase().includes(currentFilters.host.toLowerCase()));
+            }
+            if (currentFilters.service) {
+                services = services.filter(s => s.service.toLowerCase().includes(currentFilters.service.toLowerCase()));
+            }
+            return services;
+        }
+        
+        function renderTable() {
+            const tbody = document.getElementById('servicesTableBody');
+            if (!tbody) return;
+            const services = getCurrentServices();
+            if (!services || services.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">No services found</div></tr>';
+                return;
+            }
+            const sorted = sortServices(services);
+            let html = '';
+            for (const s of sorted) {
+                let output = s.output || '';
+                if (output.length > 150) output = output.substring(0, 150) + '...';
+                const secs = parseDurationToSeconds(s.duration);
+                let color = '#8b949e';
+                if (secs > 86400) color = '#d44a3a';
+                else if (secs > 28800) color = '#ff9830';
+                else if (secs > 3600) color = '#e6edf3';
+                html += `<tr>
+                    <td class="host-name">${escapeHtml(s.host)}</td>
+                    <td class="service-name">${escapeHtml(s.service)}</td>
+                    <td class="service-output" title="${escapeHtml(s.output || '')}">${escapeHtml(output)}</td>
+                    <td style="color: ${color};">${escapeHtml(s.duration)}</td>
+                </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+        
+        function sortBy(column) {
+            if (currentSort.column === column) {
+                currentSort.direction = currentSort.direction === 'desc' ? 'asc' : 'desc';
+            } else {
+                currentSort.column = column;
+                currentSort.direction = column === 'duration' ? 'desc' : 'asc';
+            }
+            renderTable();
+        }
+        
+        function showCritical() { currentTableType = 'critical'; updateActiveCard(); renderTable(); }
+        function showWarning() { currentTableType = 'warning'; updateActiveCard(); renderTable(); }
+        function showUnknown() { currentTableType = 'unknown'; updateActiveCard(); renderTable(); }
+        
+        function updateActiveCard() {
+            document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
+            const title = document.getElementById('sectionTitle');
+            if (currentTableType === 'critical') {
+                document.querySelector('.stat-card.critical')?.classList.add('active');
+                if (title) title.textContent = 'Critical Services';
+            } else if (currentTableType === 'warning') {
+                document.querySelector('.stat-card.warning')?.classList.add('active');
+                if (title) title.textContent = 'Warning Services';
+            } else if (currentTableType === 'unknown') {
+                document.querySelector('.stat-card.unknown')?.classList.add('active');
+                if (title) title.textContent = 'Unknown Services';
+            }
+        }
+        
+        async function fetchCounts() {
+            try {
+                const response = await authFetch(`${API_URL}/api/all`);
+                const data = await response.json();
+                document.getElementById('critical').textContent = data.critical;
+                document.getElementById('warning').textContent = data.warning;
+                document.getElementById('unknown').textContent = data.unknown;
+            } catch(e) { console.error(e); }
+        }
+        
+        async function fetchCriticalServices() {
+            try {
+                const response = await authFetch(`${API_URL}/api/critical/list`);
+                const data = await response.json();
+                cachedCriticalServices = data.critical_services || [];
+                renderTable();
+            } catch(e) { console.error(e); }
+        }
+        
+        async function fetchWarningServices() {
+            try {
+                const response = await authFetch(`${API_URL}/api/warning/list`);
+                const data = await response.json();
+                cachedWarningServices = data.warning_services || [];
+            } catch(e) { console.error(e); }
+        }
+        
+        async function fetchUnknownServices() {
+            try {
+                const response = await authFetch(`${API_URL}/api/unknown/list`);
+                const data = await response.json();
+                cachedUnknownServices = data.unknown_services || [];
+            } catch(e) { console.error(e); }
+        }
+        
+        function setupDashboardListeners() {
+            document.getElementById('searchHost')?.addEventListener('input', (e) => { currentFilters.host = e.target.value; renderTable(); });
+            document.getElementById('searchService')?.addEventListener('input', (e) => { currentFilters.service = e.target.value; renderTable(); });
+            document.getElementById('pollerFilter')?.addEventListener('change', (e) => { currentFilters.poller = e.target.value; renderTable(); });
+            document.querySelectorAll('.sortable-header').forEach(h => {
+                h.addEventListener('click', () => { const col = h.getAttribute('data-column'); if (col) sortBy(col); });
+            });
+        }
+        
+        function refreshDashboard() {
+            fetchCounts();
+            fetchCriticalServices();
+            fetchWarningServices();
+            fetchUnknownServices();
+        }
+        
+        // ============================================================
+        // POLLERS LOGIC
+        // ============================================================
+        
+        const POLLERS_DATA = [
+            { name: "ATPDPoller", address: "10.194.62.23", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1004", uptime: "15 hours 19 minutes", lastUpdate: "May 24, 2026 3:30:16 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "BTLPoller", address: "10.160.253.45", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "938", uptime: "18 days", lastUpdate: "May 24, 2026 3:29:49 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "Central", address: "127.0.0.1", serverType: "Central", isRunning: "YES", confChanged: "NO", pid: "1191", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:51 AM", version: "Centreon Engine 24.10.16", isDefault: "Yes", status: "ENABLED", options: "1" },
+            { name: "DDPoller", address: "192.168.130.94", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "3935358", uptime: "83 days", lastUpdate: "May 24, 2026 3:29:53 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GCPoller", address: "10.206.5.35", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1005", uptime: "5 days", lastUpdate: "May 24, 2026 3:29:53 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC1PollerA", address: "10.236.98.114", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "339426", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:06 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC1PollerB", address: "10.236.98.115", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "11154", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:15 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC1PollerC", address: "10.236.98.116", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1130", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:52 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC1Remote", address: "10.236.98.113", serverType: "Remote Server", isRunning: "YES", confChanged: "NO", pid: "1725", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:04 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC2PollerA", address: "10.237.97.74", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1123", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:07 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC2PollerB", address: "10.237.97.75", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1129", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:53 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "GDC2Remote", address: "10.237.97.73", serverType: "Remote Server", isRunning: "YES", confChanged: "NO", pid: "1775", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:57 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "IAHPoller", address: "10.1.34.20", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1040", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:55 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "SGPoller", address: "10.74.8.70", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "652", uptime: "27 days", lastUpdate: "May 24, 2026 3:24:04 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "TURRemote", address: "10.230.250.27", serverType: "Remote Server", isRunning: "YES", confChanged: "NO", pid: "1440879", uptime: "83 days", lastUpdate: "May 24, 2026 3:30:09 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USADPollerA", address: "10.40.56.253", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1130", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:48 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USADPollerB", address: "10.40.56.254", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1127", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:53 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USADPollerC", address: "10.40.71.107", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1130", uptime: "27 days", lastUpdate: "May 24, 2026 3:29:59 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USADRemote", address: "10.40.56.122", serverType: "Remote Server", isRunning: "YES", confChanged: "NO", pid: "1716", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:11 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USCDPollerA", address: "10.41.69.96", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1129", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:13 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" },
+            { name: "USCDPollerB", address: "10.41.69.97", serverType: "Poller", isRunning: "YES", confChanged: "NO", pid: "1133", uptime: "27 days", lastUpdate: "May 24, 2026 3:30:13 AM", version: "Centreon Engine 24.10.16", isDefault: "No", status: "ENABLED", options: "1" }
+        ];
+        
+        function renderPollers(filterText = '') {
+            const tbody = document.getElementById('pollersTableBody');
+            if (!tbody) return;
+            const filter = filterText.toLowerCase();
+            const filtered = POLLERS_DATA.filter(p => filter === '' || p.name.toLowerCase().includes(filter) || p.address.toLowerCase().includes(filter));
+            document.getElementById('tableCount').innerHTML = `Showing ${filtered.length} of ${POLLERS_DATA.length} pollers`;
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="13" class="loading-cell">No pollers found</div></tr>';
+                return;
+            }
+            let html = '';
+            for (const p of filtered) {
+                html += `<tr>
+                    <td class="poller-name">${escapeHtml(p.name)}</td>
+                    <td>${escapeHtml(p.address)}</td>
+                    <td>${escapeHtml(p.serverType)}</td>
+                    <td class="${p.isRunning === 'YES' ? 'yes-badge' : 'no-badge'}">${p.isRunning === 'YES' ? '✅ YES' : '❌ NO'}</td>
+                    <td class="${p.confChanged === 'NO' ? 'no-badge' : 'yes-badge'}">${escapeHtml(p.confChanged)}</td>
+                    <td>${escapeHtml(p.pid)}</td>
+                    <td>${escapeHtml(p.uptime)}</td>
+                    <td>${escapeHtml(p.lastUpdate)}</td>
+                    <td>${escapeHtml(p.version)}</td>
+                    <td class="${p.isDefault === 'Yes' ? 'yes-badge' : 'no-badge'}">${escapeHtml(p.isDefault)}</td>
+                    <td><span class="status-badge status-enabled">${escapeHtml(p.status)}</span></td>
+                    <td><div class="action-icons"><span class="action-icon" onclick="viewPoller('${p.name}')">👁️</span><span class="action-icon" onclick="editPoller('${p.name}')">✏️</span><span class="action-icon" onclick="restartPoller('${p.name}')">🔄</span></div></td>
+                    <td class="options-cell">${escapeHtml(p.options)}</td>
+                </tr>`;
+            }
+            tbody.innerHTML = html;
+        }
+        
+        function setupPollersSearch() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => renderPollers(e.target.value));
+            }
+        }
+        
+        function viewPoller(name) { alert(`View details for: ${name}`); }
+        function editPoller(name) { alert(`Edit poller: ${name}`); }
+        function restartPoller(name) { if (confirm(`Restart ${name}?`)) alert(`Restarting ${name}...`); }
+        
+        function refreshPollers() {
+            renderPollers(document.getElementById('searchInput')?.value || '');
+        }
+        
+        // ============================================================
+        // SPA NAVIGATION
+        // ============================================================
+        
+        function switchPage(page) {
+            const dashboardPage = document.getElementById('dashboardPage');
+            const pollersPage = document.getElementById('pollersPage');
+            const pageTitle = document.getElementById('pageTitle');
+            const refreshBtn = document.getElementById('refreshBtn');
+            
+            if (page === 'dashboard') {
+                dashboardPage.classList.add('active');
+                pollersPage.classList.remove('active');
+                pageTitle.textContent = 'Service Status Dashboard';
+                refreshBtn.onclick = () => refreshDashboard();
+                // Refresh dashboard data
+                refreshDashboard();
+            } else {
+                dashboardPage.classList.remove('active');
+                pollersPage.classList.add('active');
+                pageTitle.textContent = 'Pollers';
+                refreshBtn.onclick = () => refreshPollers();
+                // Render pollers
+                renderPollers();
+                setupPollersSearch();
+            }
+            
+            // Update active nav
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.getAttribute('data-page') === page) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+        
+        function setupNavigation() {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const page = item.getAttribute('data-page');
+                    if (page) switchPage(page);
+                });
+            });
+        }
+        
+        function updateTimestamp() {
+            const now = new Date();
+            const el = document.getElementById('updateTimeSidebar');
+            if (el) el.innerHTML = now.toLocaleTimeString();
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m] || m));
+        }
+        
+        // Initialize
+        async function init() {
+            updateTimestamp();
+            setupNavigation();
+            setupDashboardListeners();
+            await fetchCounts();
+            await fetchCriticalServices();
+            await fetchWarningServices();
+            await fetchUnknownServices();
+            switchPage('dashboard');
+            setInterval(updateTimestamp, 30000);
+        }
+        
+        // Make functions global for onclick
+        window.showCritical = showCritical;
+        window.showWarning = showWarning;
+        window.showUnknown = showUnknown;
+        window.viewPoller = viewPoller;
+        window.editPoller = editPoller;
+        window.restartPoller = restartPoller;
+        
+        init();
+    </script>
+</body>
+</html>

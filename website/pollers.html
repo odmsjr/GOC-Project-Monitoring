@@ -1,0 +1,30 @@
+<div class="pollers-container">
+    <div class="pollers-header">
+        <h2>📡 Poller Status</h2>
+        <div class="search-bar">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by poller name, address, or type...">
+        </div>
+    </div>
+    <div class="pollers-table-wrapper">
+        <table class="pollers-table" id="pollersTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Address</th>
+                    <th>Server type</th>
+                    <th>Is running ?</th>
+                    <th>Conf Changed !</th>
+                    <th>PID</th>
+                    <th>Uptime</th>
+                    <th>Last Update</th>
+                    <th>Version</th>
+                    <th>Default</th>
+                </tr>
+            </thead>
+            <tbody id="pollersTableBody">
+                <tr><td colspan="10" class="loading-cell">Loading pollers...</div></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="table-count" id="tableCount">Showing 0 pollers</div>
+</div>

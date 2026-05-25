@@ -5,12 +5,23 @@ import time
 import json
 import secrets
 import os
+import pymysql
+
 
 app = Flask(__name__)
 CORS(app, origins='*', allow_headers=['Content-Type', 'centreon-auth-token', 'X-Auth-Token'], supports_credentials=True)
 
+WEBSITE_FOLDER = os.path.join(os.path.dirname(__file__), 'website')
+
 # ========== CONFIGURATION ==========
 CENTREON_URL = "https://cevamonitoring.logistics.corp/centreon/api/index.php"
+DB_CONFIG = {
+    "host": "localhost",
+    "user": "your_db_user",
+    "password": "your_db_password",
+    "database": "centreon",
+    "charset": "utf8mb4"
+}
 # ===================================
 
 # Store active sessions
@@ -284,20 +295,44 @@ def auth_logout():
 # WEBSITE ENDPOINTS
 # ============================================================
 
-@app.route('/website/<path:filename>')
-def serve_website(filename):
-    """Serve website files"""
-    return send_from_directory('website', filename)
+@app.route('/')
+def serve_index():
+    return send_from_directory(WEBSITE_FOLDER, 'index.html')
+
+
+@app.route('/index.html')
+def serve_index_html():
+    return send_from_directory(WEBSITE_FOLDER, 'index.html')
+
+
+@app.route('/style.css')
+def serve_css():
+    return send_from_directory(WEBSITE_FOLDER, 'style.css')
+
+
+@app.route('/pollers.js')
+def serve_pollers_js():
+    return send_from_directory(WEBSITE_FOLDER, 'pollers.js')
+
+
+@app.route('/pollers.html')
+def serve_pollers_html():
+    return send_from_directory(WEBSITE_FOLDER, 'pollers.html')
+
+
+@app.route('/login.html')
+def serve_login():
+    return send_from_directory(WEBSITE_FOLDER, 'login.html')
+
+
+@app.route('/logout.html')
+def serve_logout():
+    return send_from_directory(WEBSITE_FOLDER, 'logout.html')
 
 
 # ============================================================
 # API ENDPOINTS
 # ============================================================
-
-@app.route('/')
-def health():
-    return jsonify({"status": "ok", "message": "Centreon Proxy"})
-
 
 @app.route('/api/all', methods=['GET'])
 def get_all_counts():
@@ -450,6 +485,91 @@ def get_poller_summary():
         "pollers": poller_list,
         "total": len(poller_list)
     })
+
+
+@app.route('/api/pollers/data', methods=['GET'])
+def get_pollers_data():
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    user_token = session['token']
+    
+    # Get hosts from API
+    params = {
+        "object": "centreon_realtime_hosts",
+        "action": "list",
+        "limit": 50000
+    }
+    
+    headers = {
+        "Content-Type": "application/json",
+        "centreon-auth-token": user_token
+    }
+    
+    try:
+        response = requests.get(
+            CENTREON_URL,
+            params=params,
+            headers=headers,
+            verify=False,
+            timeout=30
+        )
+        hosts = response.json()
+        
+        # Extract unique pollers
+        poller_map = {}
+        for host in hosts:
+            poller_name = host.get('instance_name', 'Unknown')
+            if poller_name == 'Unknown':
+                continue
+            
+            # Try to get the best IP address
+            address = host.get('address', 'Unknown')
+            if not address or address == 'Unknown':
+                address = host.get('ip_address', 'Unknown')
+            if not address or address == 'Unknown':
+                address = host.get('name', 'Unknown')
+            
+            if poller_name not in poller_map:
+                poller_map[poller_name] = {
+                    "address": address,
+                    "host_count": 1
+                }
+            else:
+                # Keep the first address found
+                pass
+        
+        # Convert to list
+        result = []
+        for name, data in poller_map.items():
+            if name == 'Central' or name == 'localhost':
+                server_type = 'Central'
+            elif 'Remote' in name:
+                server_type = 'Remote Server'
+            else:
+                server_type = 'Poller'
+            
+            result.append({
+                "Poller": name,
+                "Address": data["address"],
+                "Server_type": server_type,
+                "Is_running": "YES",
+                "Conf_changed": "NO",
+                "PID": "N/A",
+                "Uptime": "Unknown",
+                "Last_Update": "Unknown",
+                "Version": "Centreon Engine",
+                "Default": "Yes" if name == 'Central' else "No"
+            })
+        
+        result.sort(key=lambda x: x["Poller"])
+        
+        return jsonify({"pollers": result, "total": len(result)})
+        
+    except Exception as e:
+        print(f"API error: {e}")
+        return jsonify({"error": str(e)}), 500
 
 
 if __name__ == '__main__':
