@@ -1,28 +1,66 @@
 <div class="pollers-container">
     <div class="pollers-header">
-        <h2>📡 Poller Status</h2>
-        <div class="search-bar">
-            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by poller name, address, or type...">
+        <div class="header-top-row">
+            <h2>Poller Status Summary</h2>
+            <button class="refresh-btn-small" onclick="refreshPollers()">🔄 Refresh</button>
+        </div>
+        
+        <!-- Stats Summary Cards -->
+        <div class="poller-stats-summary" id="pollerStatsSummary">
+            <div class="stat-summary-card critical">
+                <div class="stat-label">Total Critical</div>
+                <div class="stat-value" id="totalCritical">--</div>
+            </div>
+            <div class="stat-summary-card warning">
+                <div class="stat-label">Total Warning</div>
+                <div class="stat-value" id="totalWarning">--</div>
+            </div>
+            <div class="stat-summary-card unknown">
+                <div class="stat-label">Total Unknown</div>
+                <div class="stat-value" id="totalUnknown">--</div>
+            </div>
+            <div class="stat-summary-card total">
+                <div class="stat-label">Total Issues</div>
+                <div class="stat-value" id="totalIssues">--</div>
+            </div>
+        </div>
+        
+        <!-- Search and Pagination Row -->
+        <div class="search-pagination-row">
+            <div class="search-bar">
+                <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by poller name...">
+            </div>
+            <div class="pagination-controls">
+                <span class="pagination-label">Show:</span>
+                <select id="pageSizeSelect" class="page-size-select">
+                    <option value="10">10</option>
+                    <option value="20" selected>20</option>
+                    <option value="30">30</option>
+                    <option value="50">50</option>
+                    <option value="999999">All</option>
+                </select>
+                <div class="pagination-buttons">
+                    <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)" disabled>◀ Prev</button>
+                    <span class="page-info" id="pageInfo">Page 1 of 1</span>
+                    <button class="page-btn" id="nextPageBtn" onclick="changePage(1)" disabled>Next ▶</button>
+                </div>
+            </div>
         </div>
     </div>
+    
     <div class="pollers-table-wrapper">
         <table class="pollers-table" id="pollersTable">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Address</th>
-                    <th>Server type</th>
-                    <th>Is running ?</th>
-                    <th>Conf Changed !</th>
-                    <th>PID</th>
-                    <th>Uptime</th>
-                    <th>Last Update</th>
-                    <th>Version</th>
-                    <th>Default</th>
+                    <th>Poller</th>
+                    <th>Critical</th>
+                    <th>Warning</th>
+                    <th>Unknown</th>
+                    <th>Total</th>
                 </tr>
             </thead>
             <tbody id="pollersTableBody">
-                <tr><td colspan="10" class="loading-cell">Loading pollers...</div></tr>
+                <tr><td colspan="5" class="loading-cell">Loading pollers...</div></tr>
             </tbody>
         </table>
     </div>

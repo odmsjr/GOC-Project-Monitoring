@@ -15,14 +15,17 @@ WEBSITE_FOLDER = os.path.join(os.path.dirname(__file__), 'website')
 
 # ========== CONFIGURATION ==========
 CENTREON_URL = "https://cevamonitoring.logistics.corp/centreon/api/index.php"
+
+# ========== DATABASE CONFIGURATION ==========
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "your_db_user",
-    "password": "your_db_password",
-    "database": "centreon",
-    "charset": "utf8mb4"
+    'host': '10.237.97.72',
+    'port': 3306,
+    'user': 'centreon',
+    'password': 'My5QL@Cn30nBE$',
+    'database': 'centreon_storage',
+    'charset': 'utf8mb4'
 }
-# ===================================
+# ===========================================
 
 # Store active sessions
 active_sessions = {}
@@ -309,6 +312,10 @@ def serve_index_html():
 def serve_css():
     return send_from_directory(WEBSITE_FOLDER, 'style.css')
 
+@app.route('/pollers.css')
+def serve_pollers_css():
+    return send_from_directory(WEBSITE_FOLDER, 'pollers.css')
+
 
 @app.route('/pollers.js')
 def serve_pollers_js():
@@ -495,81 +502,60 @@ def get_pollers_data():
     
     user_token = session['token']
     
-    # Get hosts from API
-    params = {
-        "object": "centreon_realtime_hosts",
-        "action": "list",
-        "limit": 50000
-    }
+    # Get all services with their poller info
+    critical_services = get_services_by_status("critical", "unhandled", user_token)
+    warning_services = get_services_by_status("warning", "unhandled", user_token)
+    unknown_services = get_services_by_status("unknown", "unhandled", user_token)
     
-    headers = {
-        "Content-Type": "application/json",
-        "centreon-auth-token": user_token
-    }
+    # Get host pollers mapping
+    host_pollers = get_all_host_pollers(user_token)
     
-    try:
-        response = requests.get(
-            CENTREON_URL,
-            params=params,
-            headers=headers,
-            verify=False,
-            timeout=30
-        )
-        hosts = response.json()
-        
-        # Extract unique pollers
-        poller_map = {}
-        for host in hosts:
-            poller_name = host.get('instance_name', 'Unknown')
-            if poller_name == 'Unknown':
-                continue
-            
-            # Try to get the best IP address
-            address = host.get('address', 'Unknown')
-            if not address or address == 'Unknown':
-                address = host.get('ip_address', 'Unknown')
-            if not address or address == 'Unknown':
-                address = host.get('name', 'Unknown')
-            
-            if poller_name not in poller_map:
-                poller_map[poller_name] = {
-                    "address": address,
-                    "host_count": 1
-                }
-            else:
-                # Keep the first address found
-                pass
-        
-        # Convert to list
-        result = []
-        for name, data in poller_map.items():
-            if name == 'Central' or name == 'localhost':
-                server_type = 'Central'
-            elif 'Remote' in name:
-                server_type = 'Remote Server'
-            else:
-                server_type = 'Poller'
-            
-            result.append({
-                "Poller": name,
-                "Address": data["address"],
-                "Server_type": server_type,
-                "Is_running": "YES",
-                "Conf_changed": "NO",
-                "PID": "N/A",
-                "Uptime": "Unknown",
-                "Last_Update": "Unknown",
-                "Version": "Centreon Engine",
-                "Default": "Yes" if name == 'Central' else "No"
-            })
-        
-        result.sort(key=lambda x: x["Poller"])
-        
-        return jsonify({"pollers": result, "total": len(result)})
-        
-    except Exception as e:
-        print(f"API error: {e}")
-        return jsonify({"error": str(e)}), 500
+    # Count services per poller
+    poller_stats = {}
+    
+    # Count critical
+    for service in critical_services:
+        host_id = service.get('host_id')
+        poller = host_pollers.get(host_id, 'Unknown')
+        if poller not in poller_stats:
+            poller_stats[poller] = {"critical": 0, "warning": 0, "unknown": 0, "total": 0}
+        poller_stats[poller]["critical"] += 1
+        poller_stats[poller]["total"] += 1
+    
+    # Count warning
+    for service in warning_services:
+        host_id = service.get('host_id')
+        poller = host_pollers.get(host_id, 'Unknown')
+        if poller not in poller_stats:
+            poller_stats[poller] = {"critical": 0, "warning": 0, "unknown": 0, "total": 0}
+        poller_stats[poller]["warning"] += 1
+        poller_stats[poller]["total"] += 1
+    
+    # Count unknown
+    for service in unknown_services:
+        host_id = service.get('host_id')
+        poller = host_pollers.get(host_id, 'Unknown')
+        if poller not in poller_stats:
+            poller_stats[poller] = {"critical": 0, "warning": 0, "unknown": 0, "total": 0}
+        poller_stats[poller]["unknown"] += 1
+        poller_stats[poller]["total"] += 1
+    
+    # Convert to list
+    result = []
+    for poller, stats in poller_stats.items():
+        result.append({
+            "Poller": poller,
+            "Warning": stats["warning"],
+            "Critical": stats["critical"],
+            "Unknown": stats["unknown"],
+            "Total": stats["total"]
+        })
+    
+    # Sort by poller name
+    result.sort(key=lambda x: x["Poller"])
+    
+    return jsonify({"pollers": result, "total": len(result)})
+
 
 
 if __name__ == '__main__':

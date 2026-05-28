@@ -1,5 +1,5 @@
 // ============================================================
-// POLLERS LOGIC - REAL DATA FROM DATABASE
+// POLLERS LOGIC - SERVICE STATUS COUNTS PER POLLER
 // ============================================================
 
 let cachedPollers = [];
@@ -7,7 +7,7 @@ let cachedPollers = [];
 async function fetchPollers() {
     const tbody = document.getElementById('pollersTableBody');
     if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Loading pollers...</div></td>';
+        tbody.innerHTML = '<td><td colspan="5" class="loading-cell">Loading pollers...</div></tr>';
     }
     
     try {
@@ -33,7 +33,7 @@ async function fetchPollers() {
         console.error('Error fetching pollers:', error);
         const tbody = document.getElementById('pollersTableBody');
         if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Error loading pollers. Make sure proxy is running.</div></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">Error loading pollers. Make sure proxy is running.</div></tr>';
         }
     }
 }
@@ -45,8 +45,7 @@ function renderPollers(filterText = '') {
     const filter = filterText.toLowerCase();
     const filtered = cachedPollers.filter(p => 
         filter === '' || 
-        (p.Poller && p.Poller.toLowerCase().includes(filter)) || 
-        (p.Address && p.Address.toLowerCase().includes(filter))
+        (p.Poller && p.Poller.toLowerCase().includes(filter))
     );
     
     const countSpan = document.getElementById('tableCount');
@@ -55,26 +54,22 @@ function renderPollers(filterText = '') {
     }
     
     if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">No pollers found</div></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No pollers found</div></tr>';
         return;
     }
     
     let html = '';
     for (const p of filtered) {
-        const isRunning = p.Is_running === 'YES';
-        const isDefault = p.Default === 'Yes';
+        // Color coding based on severity
+        const criticalClass = p.Critical > 0 ? 'critical-count' : '';
+        const warningClass = p.Warning > 0 ? 'warning-count' : '';
         
         html += `<tr>
             <td class="poller-name">${escapeHtml(p.Poller || 'Unknown')}</div>
-            <td>${escapeHtml(p.Address || 'Unknown')}</div>
-            <td>${escapeHtml(p.Server_type || 'Poller')}</div>
-            <td class="${isRunning ? 'yes-badge' : 'no-badge'}">${isRunning ? '✅ YES' : '❌ NO'}</div>
-            <td class="no-badge">${escapeHtml(p.Conf_changed || 'NO')}</div>
-            <td class="pid-number">${escapeHtml(p.PID || 'N/A')}</div>
-            <td>${escapeHtml(p.Uptime || 'Unknown')}</div>
-            <td>${escapeHtml(p.Last_Update || 'Unknown')}</div>
-            <td>${escapeHtml(p.Version || 'Unknown')}</div>
-            <td class="${isDefault ? 'yes-badge' : 'no-badge'}">${isDefault ? 'Yes' : 'No'}</div>
+            <td class="${warningClass}">${escapeHtml(p.Warning || 0)}</div>
+            <td class="${criticalClass}">${escapeHtml(p.Critical || 0)}</div>
+            <td>${escapeHtml(p.Unknown || 0)}</div>
+            <td class="total-count">${escapeHtml(p.Total || 0)}</div>
         </tr>`;
     }
     tbody.innerHTML = html;

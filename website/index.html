@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Centreon Dashboard | SPA</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="pollers.css">
     <script>
         // Check authentication
         if (!localStorage.getItem('centreon_auth_token')) {
@@ -35,9 +36,8 @@
                     <span class="refresh-icon">🔄</span>
                     <span class="refresh-text" id="updateTimeSidebar">--:--:--</span>
                 </div>
-                <!-- Logout Button - Bottom Right -->
                 <button id="logoutBtn" class="logout-btn-sidebar" onclick="logout()">
-                    <span class="logout-icon"></span>
+                    <span class="logout-icon">🚪</span>
                     <span class="logout-text">Logout</span>
                 </button>
             </div>
@@ -113,7 +113,25 @@
 
                 <div class="services-section">
                     <div class="section-header">
-                        <h3 class="section-title" id="sectionTitle">Critical Services</h3>
+                        <div class="section-header-left">
+                            <h3 class="section-title" id="sectionTitle">Critical Services</h3>
+                            <span class="service-count" id="serviceCount">0</span>
+                        </div>
+                        <div class="dashboard-pagination-controls">
+                            <span class="dashboard-pagination-label">Show:</span>
+                            <select id="dashboardPageSizeSelect" class="dashboard-page-size-select">
+                                <option value="10">10</option>
+                                <option value="20" selected>20</option>
+                                <option value="30">30</option>
+                                <option value="50">50</option>
+                                <option value="999999">All</option>
+                            </select>
+                            <div class="dashboard-pagination-buttons">
+                                <button class="dashboard-page-btn" id="dashboardPrevBtn" onclick="dashboardChangePage(-1)">◀ Prev</button>
+                                <span class="dashboard-page-info" id="dashboardPageInfo">Page 1 of 1</span>
+                                <button class="dashboard-page-btn" id="dashboardNextBtn" onclick="dashboardChangePage(1)">Next ▶</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="table-wrapper">
                         <table class="services-table">
@@ -126,14 +144,14 @@
                                 </tr>
                             </thead>
                             <tbody id="servicesTableBody">
-                                <td><td colspan="4" class="loading-cell">Loading services...</div></tr>
+                                <tr><td colspan="4" class="loading-cell">Loading services...</div></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
             
-            <!-- Pollers Page - Content will be loaded here once -->
+            <!-- Pollers Page -->
             <div id="pollersPage" class="page">
                 <div id="pollersContainer" class="loading-cell">Loading pollers...</div>
             </div>
@@ -145,7 +163,7 @@
         // DASHBOARD LOGIC
         // ============================================================
         
-        const API_URL = 'http://192.168.18.134:5000';
+        const API_URL = 'http://192.168.2.154:5000';
         
         let cachedCriticalServices = [];
         let cachedWarningServices = [];
@@ -157,6 +175,14 @@
         // Pollers cache
         let pollersInitialized = false;
         let cachedPollers = [];
+        // Dashboard pagination variables
+        let dashboardCurrentPage = 1;
+        let dashboardPageSize = 20;
+        let dashboardAllFilteredServices = [];
+        // Pagination variables
+        let currentPage = 1;
+        let pageSize = 20;
+        let allFilteredPollers = [];
         
         function authFetch(url, options = {}) {
             const token = localStorage.getItem('centreon_auth_token');
@@ -178,6 +204,20 @@
             if (minutes) total += parseInt(minutes[1]) * 60;
             if (seconds) total += parseInt(seconds[1]);
             return total;
+        }
+        
+        function filterServices(services) {
+            if (!services || services.length === 0) return [];
+            
+            return services.filter(service => {
+                if (currentFilters.host && !service.host.toLowerCase().includes(currentFilters.host.toLowerCase())) {
+                    return false;
+                }
+                if (currentFilters.service && !service.service.toLowerCase().includes(currentFilters.service.toLowerCase())) {
+                    return false;
+                }
+                return true;
+            });
         }
         
         function sortServices(services) {
@@ -204,26 +244,55 @@
             if (currentFilters.poller !== 'all') {
                 services = services.filter(s => s.poller === currentFilters.poller);
             }
-            if (currentFilters.host) {
-                services = services.filter(s => s.host.toLowerCase().includes(currentFilters.host.toLowerCase()));
-            }
-            if (currentFilters.service) {
-                services = services.filter(s => s.service.toLowerCase().includes(currentFilters.service.toLowerCase()));
-            }
             return services;
         }
         
-        function renderTable() {
+        function renderDashboardTable() {
             const tbody = document.getElementById('servicesTableBody');
             if (!tbody) return;
+            
             const services = getCurrentServices();
-            if (!services || services.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">No services found</div></tr>';
+            const filtered = filterServices(services);
+            
+            // Update service count badge
+            const serviceCountSpan = document.getElementById('serviceCount');
+            if (serviceCountSpan) {
+                serviceCountSpan.textContent = filtered.length;
+            }
+            
+            // Store filtered services for pagination
+            dashboardAllFilteredServices = filtered;
+            
+            // Sort the FULL filtered list FIRST, not after pagination
+            const sortedFullList = sortServices(dashboardAllFilteredServices);
+            
+            const totalItems = sortedFullList.length;
+            const totalPages = Math.ceil(totalItems / dashboardPageSize);
+            
+            if (dashboardCurrentPage > totalPages) dashboardCurrentPage = 1;
+            if (dashboardCurrentPage < 1) dashboardCurrentPage = 1;
+            
+            const startIndex = (dashboardCurrentPage - 1) * dashboardPageSize;
+            const endIndex = Math.min(startIndex + dashboardPageSize, totalItems);
+            const pageItems = sortedFullList.slice(startIndex, endIndex);
+            
+            // Update pagination UI
+            const pageInfo = document.getElementById('dashboardPageInfo');
+            const prevBtn = document.getElementById('dashboardPrevBtn');
+            const nextBtn = document.getElementById('dashboardNextBtn');
+            
+            if (pageInfo) pageInfo.textContent = `Page ${dashboardCurrentPage} of ${totalPages || 1}`;
+            if (prevBtn) prevBtn.disabled = dashboardCurrentPage <= 1;
+            if (nextBtn) nextBtn.disabled = dashboardCurrentPage >= totalPages;
+            
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">No services found</div></td>';
                 return;
             }
-            const sorted = sortServices(services);
+            
+            // No need to sort again - pageItems is already sorted
             let html = '';
-            for (const s of sorted) {
+            for (const s of pageItems) {
                 let output = s.output || '';
                 if (output.length > 150) output = output.substring(0, 150) + '...';
                 const secs = parseDurationToSeconds(s.duration);
@@ -240,6 +309,42 @@
             }
             tbody.innerHTML = html;
         }
+
+        function setupDashboardPagination() {
+            const pageSizeSelect = document.getElementById('dashboardPageSizeSelect');
+            if (pageSizeSelect) {
+                pageSizeSelect.addEventListener('change', () => {
+                    dashboardPageSize = parseInt(pageSizeSelect.value);
+                    dashboardCurrentPage = 1;
+                    renderDashboardTable();
+                });
+            }
+        }
+
+        // Keep original renderTable as wrapper
+        function renderTable() {
+            renderDashboardTable();
+        }
+
+        function dashboardChangePage(delta) {
+            const totalItems = dashboardAllFilteredServices.length;
+            const totalPages = Math.ceil(totalItems / dashboardPageSize);
+            const newPage = dashboardCurrentPage + delta;
+            
+            if (newPage >= 1 && newPage <= totalPages) {
+                dashboardCurrentPage = newPage;
+                renderDashboardTable();
+            }
+        }
+
+        function dashboardChangePageSize() {
+            const select = document.getElementById('dashboardPageSizeSelect');
+            if (select) {
+                dashboardPageSize = parseInt(select.value);
+                dashboardCurrentPage = 1;
+                renderDashboardTable();
+            }
+        }
         
         function sortBy(column) {
             if (currentSort.column === column) {
@@ -248,12 +353,28 @@
                 currentSort.column = column;
                 currentSort.direction = column === 'duration' ? 'desc' : 'asc';
             }
+            dashboardCurrentPage = 1;  // Reset to first page when sorting
             renderTable();
         }
         
-        function showCritical() { currentTableType = 'critical'; updateActiveCard(); renderTable(); }
-        function showWarning() { currentTableType = 'warning'; updateActiveCard(); renderTable(); }
-        function showUnknown() { currentTableType = 'unknown'; updateActiveCard(); renderTable(); }
+        function showCritical() { 
+            currentTableType = 'critical'; 
+            dashboardCurrentPage = 1;
+            updateActiveCard(); 
+            renderTable(); 
+        }
+        function showWarning() { 
+            currentTableType = 'warning'; 
+            dashboardCurrentPage = 1;
+            updateActiveCard(); 
+            renderTable(); 
+        }
+        function showUnknown() { 
+            currentTableType = 'unknown'; 
+            dashboardCurrentPage = 1;
+            updateActiveCard(); 
+            renderTable(); 
+        }
         
         function updateActiveCard() {
             document.querySelectorAll('.stat-card').forEach(c => c.classList.remove('active'));
@@ -306,9 +427,21 @@
         }
         
         function setupDashboardListeners() {
-            document.getElementById('searchHost')?.addEventListener('input', (e) => { currentFilters.host = e.target.value; renderTable(); });
-            document.getElementById('searchService')?.addEventListener('input', (e) => { currentFilters.service = e.target.value; renderTable(); });
-            document.getElementById('pollerFilter')?.addEventListener('change', (e) => { currentFilters.poller = e.target.value; renderTable(); });
+            document.getElementById('searchHost')?.addEventListener('input', (e) => { 
+                currentFilters.host = e.target.value; 
+                dashboardCurrentPage = 1;
+                renderTable(); 
+            });
+            document.getElementById('searchService')?.addEventListener('input', (e) => { 
+                currentFilters.service = e.target.value; 
+                dashboardCurrentPage = 1;
+                renderTable(); 
+            });
+            document.getElementById('pollerFilter')?.addEventListener('change', (e) => { 
+                currentFilters.poller = e.target.value; 
+                dashboardCurrentPage = 1;
+                renderTable(); 
+            });
             document.querySelectorAll('.sortable-header').forEach(h => {
                 h.addEventListener('click', () => { const col = h.getAttribute('data-column'); if (col) sortBy(col); });
             });
@@ -336,7 +469,7 @@
                 console.error('Error fetching pollers:', error);
                 const tbody = document.getElementById('pollersTableBody');
                 if (tbody) {
-                    tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">Error loading pollers</div></tr>';
+                    tbody.innerHTML = '<td><td colspan="5" class="loading-cell">Error loading pollers</div></tr>';
                 }
             }
         }
@@ -346,57 +479,110 @@
             if (!tbody) return;
             
             const filter = filterText.toLowerCase();
-            const filtered = cachedPollers.filter(p => 
+            
+            allFilteredPollers = cachedPollers.filter(p => 
                 filter === '' || 
-                (p.Poller && p.Poller.toLowerCase().includes(filter)) || 
-                (p.Address && p.Address.toLowerCase().includes(filter))
+                (p.Poller && p.Poller.toLowerCase().includes(filter))
             );
             
-            const countSpan = document.getElementById('tableCount');
-            if (countSpan) {
-                countSpan.innerHTML = `Showing ${filtered.length} of ${cachedPollers.length} pollers`;
-            }
+            // Update summary cards
+            const totalCritical = allFilteredPollers.reduce((sum, p) => sum + (p.Critical || 0), 0);
+            const totalWarning = allFilteredPollers.reduce((sum, p) => sum + (p.Warning || 0), 0);
+            const totalUnknown = allFilteredPollers.reduce((sum, p) => sum + (p.Unknown || 0), 0);
+            const totalIssues = totalCritical + totalWarning + totalUnknown;
             
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="10" class="loading-cell">No pollers found</div></tr>';
+            const totalCriticalEl = document.getElementById('totalCritical');
+            const totalWarningEl = document.getElementById('totalWarning');
+            const totalUnknownEl = document.getElementById('totalUnknown');
+            const totalIssuesEl = document.getElementById('totalIssues');
+            
+            if (totalCriticalEl) totalCriticalEl.textContent = totalCritical;
+            if (totalWarningEl) totalWarningEl.textContent = totalWarning;
+            if (totalUnknownEl) totalUnknownEl.textContent = totalUnknown;
+            if (totalIssuesEl) totalIssuesEl.textContent = totalIssues;
+            
+            const totalItems = allFilteredPollers.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            
+            if (currentPage > totalPages) currentPage = 1;
+            if (currentPage < 1) currentPage = 1;
+            
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalItems);
+            const pageItems = allFilteredPollers.slice(startIndex, endIndex);
+            
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+            const tableCount = document.getElementById('tableCount');
+            
+            if (pageInfo) pageInfo.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+            if (prevBtn) prevBtn.disabled = currentPage <= 1;
+            if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+            if (tableCount) tableCount.innerHTML = `Showing ${startIndex + 1} to ${endIndex} of ${totalItems} pollers`;
+            
+            if (pageItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="loading-cell">No pollers found</div></tr>';
                 return;
             }
             
             let html = '';
-            for (const p of filtered) {
-                const isRunning = p.Is_running === 'YES';
-                const isDefault = p.Default === 'Yes';
-                
+            for (const p of pageItems) {
                 html += `<tr>
                     <td class="poller-name">${escapeHtml(p.Poller || 'Unknown')}</div>
-                    <td>${escapeHtml(p.Address || 'Unknown')}</div>
-                    <td>${escapeHtml(p.Server_type || 'Poller')}</div>
-                    <td class="${isRunning ? 'yes-badge' : 'no-badge'}">${isRunning ? '✅ YES' : '❌ NO'}</div>
-                    <td class="no-badge">${escapeHtml(p.Conf_changed || 'NO')}</div>
-                    <td class="pid-number">${escapeHtml(p.PID || 'N/A')}</div>
-                    <td>${escapeHtml(p.Uptime || 'Unknown')}</div>
-                    <td>${escapeHtml(p.Last_Update || 'Unknown')}</div>
-                    <td>${escapeHtml(p.Version || 'Unknown')}</div>
-                    <td class="${isDefault ? 'yes-badge' : 'no-badge'}">${isDefault ? 'Yes' : 'No'}</div>
+                    <td class="critical-number">${escapeHtml(p.Critical || 0)}</div>
+                    <td class="warning-number">${escapeHtml(p.Warning || 0)}</div>
+                    <td class="unknown-number">${escapeHtml(p.Unknown || 0)}</div>
+                    <td class="total-number">${escapeHtml(p.Total || 0)}</div>
                 </tr>`;
             }
             tbody.innerHTML = html;
         }
         
+        function changePage(delta) {
+            const totalItems = allFilteredPollers.length;
+            const totalPages = Math.ceil(totalItems / pageSize);
+            const newPage = currentPage + delta;
+            
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                const searchInput = document.getElementById('searchInput');
+                renderPollersTable(searchInput ? searchInput.value : '');
+            }
+        }
+        
+        function changePageSize() {
+            const select = document.getElementById('pageSizeSelect');
+            if (select) {
+                pageSize = parseInt(select.value);
+                currentPage = 1;
+                const searchInput = document.getElementById('searchInput');
+                renderPollersTable(searchInput ? searchInput.value : '');
+            }
+        }
+        
         function setupPollersSearch() {
             const searchInput = document.getElementById('searchInput');
             if (searchInput) {
-                searchInput.addEventListener('input', (e) => renderPollersTable(e.target.value));
+                searchInput.addEventListener('input', (e) => {
+                    currentPage = 1;
+                    renderPollersTable(e.target.value);
+                });
+            }
+            
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            if (pageSizeSelect) {
+                pageSizeSelect.addEventListener('change', changePageSize);
             }
         }
         
         function refreshPollers() {
+            currentPage = 1;
             fetchPollersData();
         }
         
         async function initializePollersPage() {
             if (pollersInitialized) {
-                // Just refresh data
                 await fetchPollersData();
                 return;
             }
@@ -405,12 +591,9 @@
             if (!container) return;
             
             try {
-                // Load HTML content
                 const response = await fetch('pollers.html');
                 const html = await response.text();
                 container.innerHTML = html;
-                
-                // Load data and setup search
                 await fetchPollersData();
                 setupPollersSearch();
                 pollersInitialized = true;
@@ -435,18 +618,15 @@
                 pollersPage.classList.remove('active');
                 pageTitle.textContent = 'Service Status Dashboard';
                 refreshBtn.onclick = () => refreshDashboard();
-                // Refresh dashboard data when switching to it
                 refreshDashboard();
             } else {
                 dashboardPage.classList.remove('active');
                 pollersPage.classList.add('active');
                 pageTitle.textContent = 'Pollers';
                 refreshBtn.onclick = () => refreshPollers();
-                // Initialize pollers page (only loads HTML once)
                 initializePollersPage();
             }
             
-            // Update active nav
             document.querySelectorAll('.nav-item').forEach(item => {
                 if (item.getAttribute('data-page') === page) {
                     item.classList.add('active');
@@ -473,25 +653,23 @@
         }
         
         function escapeHtml(text) {
-            if (!text) return '';
-            return text.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m] || m));
+            if (text === undefined || text === null) return '';
+            const str = String(text);
+            return str.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m] || m));
         }
-
-        // Logout function
+        
         function logout() {
-            // Clear local storage
             localStorage.removeItem('centreon_auth_token');
             localStorage.removeItem('centreon_user');
             localStorage.removeItem('centreon_expires');
-            // Redirect to logout page
             window.location.href = 'logout.html';
         }
         
-        // Initialize
         async function init() {
             updateTimestamp();
             setupNavigation();
             setupDashboardListeners();
+            setupDashboardPagination();
             await fetchCounts();
             await fetchCriticalServices();
             await fetchWarningServices();
@@ -505,6 +683,9 @@
         window.showWarning = showWarning;
         window.showUnknown = showUnknown;
         window.refreshPollers = refreshPollers;
+        window.changePage = changePage;
+        window.changePageSize = changePageSize;
+        window.logout = logout;
         
         init();
     </script>

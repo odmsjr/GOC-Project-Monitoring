@@ -150,10 +150,12 @@ body {
 }
 
 .content-header h1 {
-    font-size: 24px;
-    font-weight: 600;
+    font-size: 48px;
+    font-weight: 800;
     color: #e6edf3;
 }
+
+
 
 .refresh-btn {
     background-color: #21262d;
@@ -451,6 +453,25 @@ body {
     color: #8b949e;
 }
 
+/* ============================================================
+   SERVICE COUNT BADGE
+   ============================================================ */
+.service-count {
+    background-color: #21262d;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    transition: all 0.2s;
+}
+
+.service-count:hover {
+    background-color: #1f6feb;
+    border-color: #1f6feb;
+}
+
 /* ============================================================ */
 /* SCROLLBAR */
 /* ============================================================ */
@@ -685,4 +706,129 @@ body {
 /* Pollers table wrapper */
 .pollers-table-wrapper {
     overflow-x: auto;
+}
+
+/* Poller count colors */
+.critical-count {
+    color: #d44a3a;
+    font-weight: bold;
+}
+
+.warning-count {
+    color: #ff9830;
+    font-weight: bold;
+}
+
+.total-count {
+    color: #88ccff;
+    font-weight: bold;
+}
+
+/* Section Header with Pagination - Title on Left, Pagination on Right */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #30363d;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #e6edf3;
+    margin: 0;
+}
+
+.service-count {
+    background-color: #21262d;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+}
+
+/* Dashboard Pagination Controls - on the right side */
+.dashboard-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.dashboard-pagination-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #8b949e;
+    letter-spacing: 0.5px;
+}
+
+.dashboard-page-size-select {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 6px 28px 6px 10px;
+    color: #e6edf3;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+}
+
+.dashboard-page-size-select:focus {
+    outline: none;
+    border-color: #1f6feb;
+}
+
+.dashboard-pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dashboard-page-btn {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 30px;
+    padding: 6px 16px;
+    color: #e6edf3;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dashboard-page-btn:hover:not(:disabled) {
+    background: #1f6feb;
+    border-color: #1f6feb;
+    color: white;
+    transform: translateY(-1px);
+}
+
+.dashboard-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.dashboard-page-info {
+    font-size: 13px;
+    font-weight: 500;
+    color: #e6edf3;
+    font-family: monospace;
+    padding: 6px 14px;
+    background: #0d1117;
+    border-radius: 20px;
 }
