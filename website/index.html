@@ -6,6 +6,8 @@
     <title>Centreon Dashboard | SPA</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="pollers.css">
+    <link rel="stylesheet" href="sla.css">
+    <script src="sla.js"></script>
     <script>
         // Check authentication
         if (!localStorage.getItem('centreon_auth_token')) {
@@ -29,6 +31,10 @@
                 <a href="#" class="nav-item" data-page="pollers">
                     <span class="nav-icon">📡</span>
                     <span class="nav-text">Pollers</span>
+                </a>
+                <a href="#" class="nav-item" data-page="sla">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Ceva Monitoring SLA</span>
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -155,6 +161,10 @@
             <div id="pollersPage" class="page">
                 <div id="pollersContainer" class="loading-cell">Loading pollers...</div>
             </div>
+            <!-- SLA Page -->
+            <div id="slaPage" class="page">
+                <div id="slaContainer" class="loading-cell">Loading SLA data...</div>
+            </div>
         </main>
     </div>
 
@@ -163,7 +173,7 @@
         // DASHBOARD LOGIC
         // ============================================================
         
-        const API_URL = 'http://192.168.2.154:5000';
+        const API_URL = 'http://192.168.18.134:5000';
         
         let cachedCriticalServices = [];
         let cachedWarningServices = [];
@@ -183,6 +193,8 @@
         let currentPage = 1;
         let pageSize = 20;
         let allFilteredPollers = [];
+        // SLA cache
+        let slaInitialized = false;
         
         function authFetch(url, options = {}) {
             const token = localStorage.getItem('centreon_auth_token');
@@ -602,6 +614,45 @@
                 container.innerHTML = '<div class="loading-cell">Error loading pollers page</div>';
             }
         }
+
+        // ============================================================
+        // SLA PAGE INITIALIZATION
+        // ============================================================
+
+        async function initializeSLAPage() {
+            if (slaInitialized) {
+                if (typeof refreshSLAData === 'function') {
+                    await refreshSLAData();
+                }
+                return;
+            }
+            
+            const container = document.getElementById('slaContainer');
+            if (!container) return;
+            
+            try {
+                const response = await fetch('sla.html');
+                const html = await response.text();
+                container.innerHTML = html;
+                if (typeof fetchSLAData === 'function') {
+                    await fetchSLAData();
+                }
+                slaInitialized = true;
+            } catch (error) {
+                console.error('Error loading SLA page:', error);
+                container.innerHTML = '<div class="loading-cell">Error loading SLA page</div>';
+            }
+        }
+
+        // ============================================================
+        // SLA REFRESH FUNCTION
+        // ============================================================
+
+        function refreshSLAData() {
+            if (typeof fetchSLAData === 'function') {
+                fetchSLAData();
+            }
+        }
         
         // ============================================================
         // SPA NAVIGATION
@@ -610,23 +661,34 @@
         function switchPage(page) {
             const dashboardPage = document.getElementById('dashboardPage');
             const pollersPage = document.getElementById('pollersPage');
+            const slaPage = document.getElementById('slaPage');
             const pageTitle = document.getElementById('pageTitle');
             const refreshBtn = document.getElementById('refreshBtn');
             
             if (page === 'dashboard') {
                 dashboardPage.classList.add('active');
                 pollersPage.classList.remove('active');
+                if (slaPage) slaPage.classList.remove('active');
                 pageTitle.textContent = 'Service Status Dashboard';
                 refreshBtn.onclick = () => refreshDashboard();
                 refreshDashboard();
-            } else {
+            } else if (page === 'pollers') {
                 dashboardPage.classList.remove('active');
                 pollersPage.classList.add('active');
+                if (slaPage) slaPage.classList.remove('active');
                 pageTitle.textContent = 'Pollers';
                 refreshBtn.onclick = () => refreshPollers();
                 initializePollersPage();
+            } else if (page === 'sla') {
+                dashboardPage.classList.remove('active');
+                pollersPage.classList.remove('active');
+                if (slaPage) slaPage.classList.add('active');
+                pageTitle.textContent = 'Ceva Monitoring SLA';
+                refreshBtn.onclick = () => refreshSLAData();
+                initializeSLAPage();
             }
             
+            // Update active nav
             document.querySelectorAll('.nav-item').forEach(item => {
                 if (item.getAttribute('data-page') === page) {
                     item.classList.add('active');
@@ -686,6 +748,7 @@
         window.changePage = changePage;
         window.changePageSize = changePageSize;
         window.logout = logout;
+        window.refreshSLAData = refreshSLAData;
         
         init();
     </script>

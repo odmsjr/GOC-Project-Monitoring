@@ -1,0 +1,430 @@
+{
+  "submissions": [
+    {
+      "id": 1,
+      "submitted_at": "2026-05-31 04:53:33",
+      "data": [
+        {
+          "assigned_to": "Alan PAYSON",
+          "created_tickets": 33,
+          "resolved_tickets": 32,
+          "sla_percentage": 96.97,
+          "avg_mtr_hours": 3.11,
+          "avg_mtta_hours": 4.38,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Andrei Joy COBONG",
+          "created_tickets": 32,
+          "resolved_tickets": 32,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 1.47,
+          "avg_mtta_hours": 4.64,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Angelica Marie RICARTE",
+          "created_tickets": 21,
+          "resolved_tickets": 20,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.25,
+          "avg_mtta_hours": 0.12,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Christine REGLA",
+          "created_tickets": 14,
+          "resolved_tickets": 13,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 4.1,
+          "avg_mtta_hours": 7.21,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Edmar Khaled MANEJA",
+          "created_tickets": 24,
+          "resolved_tickets": 23,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.12,
+          "avg_mtta_hours": 0.15,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Edriel Denz RICAFORT",
+          "created_tickets": 21,
+          "resolved_tickets": 21,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.26,
+          "avg_mtta_hours": 2.7,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Hans Stephen LUMASANG",
+          "created_tickets": 32,
+          "resolved_tickets": 32,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.38,
+          "avg_mtta_hours": 0.19,
+          "reopened_tickets": 1
+        },
+        {
+          "assigned_to": "James Carl SOLOMON",
+          "created_tickets": 5,
+          "resolved_tickets": 5,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.15,
+          "avg_mtta_hours": 0.57,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "John Angelo BITANTES",
+          "created_tickets": 28,
+          "resolved_tickets": 27,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.42,
+          "avg_mtta_hours": 0.14,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "John Jerick Cabansag",
+          "created_tickets": 1,
+          "resolved_tickets": 1,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.21,
+          "avg_mtta_hours": 0.21,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Kim CALATRAVA",
+          "created_tickets": 2,
+          "resolved_tickets": 2,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.16,
+          "avg_mtta_hours": 0.16,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Manilyn LIZARDO",
+          "created_tickets": 9,
+          "resolved_tickets": 8,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 2.03,
+          "avg_mtta_hours": 1.88,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Marc Rowell MARASIGAN",
+          "created_tickets": 41,
+          "resolved_tickets": 43,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 1.44,
+          "avg_mtta_hours": 2.53,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Oliver DE MESA Jr.",
+          "created_tickets": 15,
+          "resolved_tickets": 15,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.35,
+          "avg_mtta_hours": 0.14,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Robert Jawo ANDES",
+          "created_tickets": 1,
+          "resolved_tickets": 0,
+          "sla_percentage": 0.0,
+          "avg_mtr_hours": 78.49,
+          "avg_mtta_hours": 1.28,
+          "reopened_tickets": 0
+        },
+        {
+          "assigned_to": "Ron Ryan TUVERA",
+          "created_tickets": 1,
+          "resolved_tickets": 0,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 23.46,
+          "avg_mtta_hours": 23.46,
+          "reopened_tickets": 0
+        }
+      ],
+      "record_count": 17
+    },
+    {
+      "id": 2,
+      "submitted_at": "2026-06-02 15:46:49",
+      "data": [
+        {
+          "assigned_to": "Alan PAYSON",
+          "created_tickets": 58,
+          "resolved_tickets": 59,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.51,
+          "avg_mtta_hours": 0.26,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Andrei Joy COBONG",
+          "created_tickets": 11,
+          "resolved_tickets": 11,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 1.31,
+          "avg_mtta_hours": 0.52,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Angelica Marie RICARTE",
+          "created_tickets": 40,
+          "resolved_tickets": 40,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.8,
+          "avg_mtta_hours": 0.59,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Christine REGLA",
+          "created_tickets": 27,
+          "resolved_tickets": 28,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.82,
+          "avg_mtta_hours": 0.29,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Edmar Khaled MANEJA",
+          "created_tickets": 31,
+          "resolved_tickets": 32,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 3.19,
+          "avg_mtta_hours": 3.19,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Edriel Denz RICAFORT",
+          "created_tickets": 4,
+          "resolved_tickets": 3,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.14,
+          "avg_mtta_hours": 0.11,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:18"
+        },
+        {
+          "assigned_to": "Hans Stephen LUMASANG",
+          "created_tickets": 11,
+          "resolved_tickets": 11,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 1.46,
+          "avg_mtta_hours": 0.18,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "James Carl SOLOMON",
+          "created_tickets": 20,
+          "resolved_tickets": 19,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 1.21,
+          "avg_mtta_hours": 1.32,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "John Angelo BITANTES",
+          "created_tickets": 13,
+          "resolved_tickets": 13,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.66,
+          "avg_mtta_hours": 0.26,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "John Jerick Cabansag",
+          "created_tickets": 12,
+          "resolved_tickets": 12,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.59,
+          "avg_mtta_hours": 0.25,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "Kim CALATRAVA",
+          "created_tickets": 3,
+          "resolved_tickets": 3,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.1,
+          "avg_mtta_hours": 0.1,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "Manilyn LIZARDO",
+          "created_tickets": 34,
+          "resolved_tickets": 35,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.36,
+          "avg_mtta_hours": 0.25,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:19"
+        },
+        {
+          "assigned_to": "Marc Rowell MARASIGAN",
+          "created_tickets": 58,
+          "resolved_tickets": 55,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.09,
+          "avg_mtta_hours": 0.09,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:20"
+        },
+        {
+          "assigned_to": "Oliver DE MESA Jr.",
+          "created_tickets": 13,
+          "resolved_tickets": 13,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.61,
+          "avg_mtta_hours": 0.06,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:20"
+        },
+        {
+          "assigned_to": "Robert Jawo ANDES",
+          "created_tickets": 2,
+          "resolved_tickets": 1,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 19.95,
+          "avg_mtta_hours": 0.51,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:20"
+        },
+        {
+          "assigned_to": "Ron Ryan TUVERA",
+          "created_tickets": 3,
+          "resolved_tickets": 3,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.48,
+          "avg_mtta_hours": 0.19,
+          "reopened_tickets": 0,
+          "report_date": "2026-05-12 12:51:20"
+        }
+      ],
+      "record_count": 16
+    },
+    {
+      "id": 3,
+      "submitted_at": "2026-06-02 16:03:04",
+      "data": [
+        {
+          "assigned_to": "John Doe",
+          "created_tickets": 25,
+          "resolved_tickets": 24,
+          "sla_percentage": 96.0,
+          "avg_mtr_hours": 2.5,
+          "avg_mtta_hours": 1.2,
+          "reopened_tickets": 1,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Jane Smith",
+          "created_tickets": 42,
+          "resolved_tickets": 42,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.85,
+          "avg_mtta_hours": 0.45,
+          "reopened_tickets": 0,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Bob Johnson",
+          "created_tickets": 18,
+          "resolved_tickets": 15,
+          "sla_percentage": 83.33,
+          "avg_mtr_hours": 8.2,
+          "avg_mtta_hours": 3.5,
+          "reopened_tickets": 2,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Maria Garcia",
+          "created_tickets": 37,
+          "resolved_tickets": 37,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.42,
+          "avg_mtta_hours": 0.15,
+          "reopened_tickets": 0,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "David Lee",
+          "created_tickets": 52,
+          "resolved_tickets": 48,
+          "sla_percentage": 92.31,
+          "avg_mtr_hours": 1.75,
+          "avg_mtta_hours": 0.98,
+          "reopened_tickets": 3,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Sarah Chen",
+          "created_tickets": 9,
+          "resolved_tickets": 9,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.23,
+          "avg_mtta_hours": 0.12,
+          "reopened_tickets": 0,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Michael Brown",
+          "created_tickets": 31,
+          "resolved_tickets": 29,
+          "sla_percentage": 93.55,
+          "avg_mtr_hours": 3.8,
+          "avg_mtta_hours": 2.1,
+          "reopened_tickets": 1,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Emily Wong",
+          "created_tickets": 14,
+          "resolved_tickets": 14,
+          "sla_percentage": 100.0,
+          "avg_mtr_hours": 0.31,
+          "avg_mtta_hours": 0.08,
+          "reopened_tickets": 0,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Carlos Martinez",
+          "created_tickets": 23,
+          "resolved_tickets": 21,
+          "sla_percentage": 91.3,
+          "avg_mtr_hours": 5.4,
+          "avg_mtta_hours": 2.75,
+          "reopened_tickets": 1,
+          "report_date": "2026-06-02 10:00:00"
+        },
+        {
+          "assigned_to": "Lisa Taylor",
+          "created_tickets": 46,
+          "resolved_tickets": 45,
+          "sla_percentage": 97.83,
+          "avg_mtr_hours": 1.2,
+          "avg_mtta_hours": 0.65,
+          "reopened_tickets": 0,
+          "report_date": "2026-06-02 10:00:00"
+        }
+      ],
+      "record_count": 10
+    }
+  ],
+  "next_id": 4
+}

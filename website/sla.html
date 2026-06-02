@@ -1,0 +1,89 @@
+<div class="sla-container">
+    <div class="sla-header">
+        <div class="header-top-row">
+            <h2>📊 Ceva Monitoring SLA</h2>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span class="last-update-badge" id="latestUpdateText">Last update: --</span>
+            </div>
+        </div>
+        
+        <!-- Stats Summary Cards -->
+        <div class="sla-stats-summary" id="slaStatsSummary">
+            <div class="stat-summary-card total-records">
+                <div class="stat-label">Total Records</div>
+                <div class="stat-value" id="totalRecords">--</div>
+            </div>
+            <div class="stat-summary-card submissions">
+                <div class="stat-label">Submissions</div>
+                <div class="stat-value" id="totalSubmissions">--</div>
+            </div>
+            <div class="stat-summary-card overall-sla">
+                <div class="stat-label">Overall SLA</div>
+                <div class="stat-value" id="overallSla">--</div>
+            </div>
+        </div>
+        
+        <!-- Filter Row -->
+        <div class="sla-filter-row">
+            <div class="date-filters">
+                <label>From:</label>
+                <input type="date" id="fromDateFilter" class="date-filter-input">
+                <label>To:</label>
+                <input type="date" id="toDateFilter" class="date-filter-input">
+                <button class="filter-btn" onclick="applyDateFilter()">Apply Filter</button>
+                <button class="filter-btn clear-btn" onclick="clearDateFilter()">Clear</button>
+            </div>
+            <div class="submission-selector">
+                <label>View Submission:</label>
+                <select id="submissionSelect" class="submission-select" onchange="loadSubmission()">
+                    <option value="latest">Latest</option>
+                    <option value="all">All Submissions</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- NEW FILTERS ROW -->
+        <div class="sla-extra-filters">
+            <div class="filter-group">
+                <label>Assigned To:</label>
+                <select id="assignedToFilter" class="filter-select-small">
+                    <option value="all">All</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Ticket ID:</label>
+                <input type="text" id="ticketIdFilter" class="filter-input-small" placeholder="Search by ticket ID...">
+            </div>
+            <div class="filter-group">
+                <label>Breached:</label>
+                <select id="breachedFilter" class="filter-select-small">
+                    <option value="all">All</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                </select>
+            </div>
+            <button class="filter-btn apply-filters-btn" onclick="applyExtraFilters()">Apply Filters</button>
+            <button class="filter-btn clear-filters-btn" onclick="clearExtraFilters()">Clear Filters</button>
+        </div>
+    </div>
+    
+    <div class="sla-table-wrapper">
+        <table class="sla-table" id="slaTable">
+            <thead>
+                <tr id="slaTableHeader">
+                    <th>Assigned To</th>
+                    <th>Avg Mtr Hours</th>
+                    <th>Avg Mtta Hours</th>
+                    <th>Created Tickets</th>
+                    <th>Reopened Tickets</th>
+                    <th>Resolved Tickets</th>
+                    <th>SLA Percentage</th>
+                </tr>
+            </thead>
+            <tbody id="slaTableBody">
+                <tr><td colspan="7" class="loading-cell">Loading SLA data...</div></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="table-count" id="tableCount">Loading...</div>
+</div>

@@ -6,6 +6,9 @@ import json
 import secrets
 import os
 import pymysql
+import json
+import os
+from datetime import datetime
 
 
 app = Flask(__name__)
@@ -336,6 +339,22 @@ def serve_login():
 def serve_logout():
     return send_from_directory(WEBSITE_FOLDER, 'logout.html')
 
+# ============================================================
+# SLA STATIC FILES
+# ============================================================
+
+@app.route('/sla.css')
+def serve_sla_css():
+    return send_from_directory(WEBSITE_FOLDER, 'sla.css')
+
+@app.route('/sla.js')
+def serve_sla_js():
+    return send_from_directory(WEBSITE_FOLDER, 'sla.js')
+
+@app.route('/sla.html')
+def serve_sla_html():
+    return send_from_directory(WEBSITE_FOLDER, 'sla.html')
+
 
 # ============================================================
 # API ENDPOINTS
@@ -556,6 +575,119 @@ def get_pollers_data():
     
     return jsonify({"pollers": result, "total": len(result)})
 
+# ============================================================
+# SLA DATA ENDPOINTS (File-based storage)
+# ============================================================
+
+import json
+import os
+from datetime import datetime
+
+SLA_FILE = os.path.join(os.path.dirname(__file__), 'sla_data.json')
+
+def load_sla_data():
+    """Load SLA submissions from JSON file"""
+    if not os.path.exists(SLA_FILE):
+        return {"submissions": [], "next_id": 1}
+    try:
+        with open(SLA_FILE, 'r') as f:
+            return json.load(f)
+    except:
+        return {"submissions": [], "next_id": 1}
+
+def save_sla_data(data):
+    """Save SLA submissions to JSON file"""
+    with open(SLA_FILE, 'w') as f:
+        json.dump(data, f, indent=2, default=str)
+
+@app.route('/api/sla/data', methods=['POST'])
+def post_sla_data():
+    """Receive SLA data from Postman and append to storage"""
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    try:
+        incoming = request.get_json()
+        
+        # Handle different possible formats
+        if isinstance(incoming, list):
+            records = incoming
+        elif isinstance(incoming, dict) and 'data' in incoming:
+            records = incoming['data']
+        elif isinstance(incoming, dict) and 'records' in incoming:
+            records = incoming['records']
+        else:
+            records = [incoming] if incoming else []
+        
+        if not records:
+            return jsonify({"error": "No data provided"}), 400
+        
+        # Load existing data
+        sla_data = load_sla_data()
+        
+        # Add new submission
+        submission = {
+            "id": sla_data["next_id"],
+            "submitted_at": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            "data": records,
+            "record_count": len(records)
+        }
+        
+        sla_data["submissions"].append(submission)
+        sla_data["next_id"] += 1
+        
+        save_sla_data(sla_data)
+        
+        return jsonify({
+            "success": True,
+            "submission_id": submission["id"],
+            "submitted_at": submission["submitted_at"],
+            "record_count": len(records)
+        }), 201
+        
+    except Exception as e:
+        print(f"Error saving SLA data: {e}")
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/sla/data', methods=['GET'])
+def get_sla_data():
+    """Retrieve all SLA submissions"""
+    session = get_session_token()
+    if not session:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    sla_data = load_sla_data()
+    
+    # Get query parameters for filtering
+    submission_id = request.args.get('id')
+    from_date = request.args.get('from_date')
+    to_date = request.args.get('to_date')
+    limit = request.args.get('limit', 100, type=int)
+    
+    submissions = sla_data.get("submissions", [])
+    
+    # Apply filters
+    if submission_id:
+        submissions = [s for s in submissions if s["id"] == int(submission_id)]
+    
+    if from_date:
+        submissions = [s for s in submissions if s["submitted_at"] >= from_date]
+    
+    if to_date:
+        submissions = [s for s in submissions if s["submitted_at"] <= to_date]
+    
+    # Sort by most recent first
+    submissions = sorted(submissions, key=lambda x: x["submitted_at"], reverse=True)
+    
+    # Apply limit
+    submissions = submissions[:limit]
+    
+    return jsonify({
+        "submissions": submissions,
+        "total": len(submissions),
+        "total_submissions": len(sla_data.get("submissions", []))
+    })
 
 
 if __name__ == '__main__':
