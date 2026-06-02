@@ -1,0 +1,14 @@
+https://github.com/odmsjr/Monitoring_Project
+https://github.com/odmsjr/Dashboard-other-backup
+
+Guide:
+
+git remote -v
+git remote set-url origin "URL GIT"
+git remote -v
+git add .
+git commit -m "COMMENT"
+git push -u origin main
+
+
+
