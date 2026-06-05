@@ -1,0 +1,204 @@
+// ============================================================
+// POLLERS LOGIC - WITH DYNAMIC FILTERED TOTALS
+// ============================================================
+
+let cachedPollers = [];
+let currentFilterText = '';
+
+// DOM Elements
+let totalCriticalEl, totalWarningEl, totalUnknownEl, totalIssuesEl;
+let pollersTableBody, searchInput, tableCount;
+
+// Initialize when DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    // Get DOM elements
+    totalCriticalEl = document.getElementById('totalCritical');
+    totalWarningEl = document.getElementById('totalWarning');
+    totalUnknownEl = document.getElementById('totalUnknown');
+    totalIssuesEl = document.getElementById('totalIssues');
+    pollersTableBody = document.getElementById('pollersTableBody');
+    searchInput = document.getElementById('searchInput');
+    tableCount = document.getElementById('tableCount');
+    
+    // Setup search listener
+    if (searchInput) {
+        searchInput.addEventListener('input', function(e) {
+            currentFilterText = e.target.value;
+            renderPollersTable(currentFilterText);
+        });
+    }
+    
+    // Initial load
+    fetchPollers();
+});
+
+async function fetchPollers() {
+    if (pollersTableBody) {
+        pollersTableBody.innerHTML = '<tr><td colspan="5" class="loading-cell">Loading pollers...</td></tr>';
+    }
+    
+    try {
+        const response = await authFetch('/api/pollers/data');
+        
+        if (response.status === 401) {
+            console.error('Unauthorized - redirecting to login');
+            localStorage.clear();
+            window.location.href = 'login.html';
+            return;
+        }
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const data = await response.json();
+        cachedPollers = data.pollers || [];
+        renderPollersTable(currentFilterText);
+        
+    } catch (error) {
+        console.error('Error fetching pollers:', error);
+        if (pollersTableBody) {
+            pollersTableBody.innerHTML = '<tr><td colspan="5" class="loading-cell">Error loading pollers. Make sure proxy is running.</td><tr>';
+        }
+    }
+}
+
+function renderPollersTable(filterText = '') {
+    if (!pollersTableBody) return;
+    
+    const filter = filterText.toLowerCase();
+    
+    // Filter pollers by name
+    const filteredPollers = cachedPollers.filter(p => 
+        filter === '' || 
+        (p.Poller && p.Poller.toLowerCase().includes(filter))
+    );
+    
+    // Calculate filtered totals
+    const totalCritical = filteredPollers.reduce((sum, p) => sum + (p.Critical || 0), 0);
+    const totalWarning = filteredPollers.reduce((sum, p) => sum + (p.Warning || 0), 0);
+    const totalUnknown = filteredPollers.reduce((sum, p) => sum + (p.Unknown || 0), 0);
+    const totalIssues = totalCritical + totalWarning + totalUnknown;
+    
+    // Update summary cards with filtered totals
+    if (totalCriticalEl) totalCriticalEl.textContent = totalCritical;
+    if (totalWarningEl) totalWarningEl.textContent = totalWarning;
+    if (totalUnknownEl) totalUnknownEl.textContent = totalUnknown;
+    if (totalIssuesEl) totalIssuesEl.textContent = totalIssues;
+    
+    // Store filtered pollers globally for click handlers
+    window.filteredPollers = filteredPollers;
+    window.currentFilterText = filterText;
+    
+    // Update table count
+    if (tableCount) {
+        tableCount.innerHTML = `Showing ${filteredPollers.length} of ${cachedPollers.length} pollers`;
+    }
+    
+    if (filteredPollers.length === 0) {
+        pollersTableBody.innerHTML = '<tr><td colspan="5" class="loading-cell">No pollers found</div></tr>';
+        return;
+    }
+    
+    // Build table rows
+    let html = '';
+    for (const p of filteredPollers) {
+        const pollerName = escapeHtml(p.Poller || 'Unknown');
+        const critical = p.Critical || 0;
+        const warning = p.Warning || 0;
+        const unknown = p.Unknown || 0;
+        const total = p.Total || 0;
+        
+        html += `<tr>
+            <td class="poller-name clickable-poller" data-poller="${pollerName}" style="cursor: pointer;">${pollerName}</div>
+            <td class="critical-number clickable-number" data-poller="${pollerName}" data-type="critical" style="cursor: pointer;">${critical}</div>
+            <td class="warning-number clickable-number" data-poller="${pollerName}" data-type="warning" style="cursor: pointer;">${warning}</div>
+            <td class="unknown-number clickable-number" data-poller="${pollerName}" data-type="unknown" style="cursor: pointer;">${unknown}</div>
+            <td class="total-number">${total}</div>
+        </tr>`;
+    }
+    pollersTableBody.innerHTML = html;
+
+    // Add click listeners to poller names
+    document.querySelectorAll('.clickable-poller').forEach(el => {
+        console.log('Adding click listener to poller:', el.textContent);
+        el.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const poller = this.getAttribute('data-poller');
+            console.log('Poller clicked:', poller);
+            showPollerAllServices(poller);
+        });
+    });
+    
+    // Add click listeners to all clickable numbers
+    document.querySelectorAll('.clickable-number').forEach(el => {
+        console.log('Adding click listener to number for:', el.getAttribute('data-poller'));
+        el.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const poller = this.getAttribute('data-poller');
+            const type = this.getAttribute('data-type');
+            console.log('Number clicked:', poller, type);
+            showPollerServices(poller, type);
+        });
+    });
+}
+
+function showPollerServices(pollerName, type) {
+    console.log('showPollerServices called for:', pollerName, type);
+    localStorage.setItem('poller_filter_target', pollerName);
+    localStorage.setItem('poller_filter_type', type);
+    
+    if (typeof window.switchPage === 'function') {
+        window.switchPage('dashboard');
+    } else {
+        window.location.href = 'index.html';
+    }
+}
+
+function showPollerAllServices(pollerName) {
+    console.log('showPollerAllServices called for:', pollerName);
+    localStorage.setItem('poller_filter_target', pollerName);
+    localStorage.setItem('poller_filter_type', 'all');
+    
+    if (typeof window.switchPage === 'function') {
+        window.switchPage('dashboard');
+    } else {
+        window.location.href = 'index.html';
+    }
+}
+
+function showFilteredServices(type) {
+    console.log('showFilteredServices called for type:', type);
+    const filteredPollers = window.filteredPollers || [];
+    const pollerNames = filteredPollers.map(p => p.Poller);
+    localStorage.setItem('poller_filter_multiple', JSON.stringify(pollerNames));
+    localStorage.setItem('poller_filter_type', type);
+    
+    if (typeof window.switchPage === 'function') {
+        window.switchPage('dashboard');
+    } else {
+        window.location.href = 'index.html';
+    }
+}
+
+function refreshPollers() {
+    currentFilterText = '';
+    if (searchInput) searchInput.value = '';
+    fetchPollers();
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    return String(text).replace(/[&<>]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+    });
+}
+
+// Make functions global
+window.refreshPollers = refreshPollers;
+window.showPollerServices = showPollerServices;
+window.showPollerAllServices = showPollerAllServices;
+window.showFilteredServices = showFilteredServices;

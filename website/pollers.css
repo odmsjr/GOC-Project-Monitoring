@@ -400,3 +400,43 @@
     color: #8b949e;
     font-size: 14px;
 }
+
+.clickable-poller {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clickable-poller:hover {
+    color: #58a6ff !important;
+    text-decoration: underline;
+}
+
+.clickable-number {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clickable-number:hover {
+    opacity: 0.8;
+    transform: scale(1.05);
+}
+
+.poller-name {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.poller-name:hover {
+    color: #58a6ff !important;
+    text-decoration: underline;
+}
+
+.clickable-number {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clickable-number:hover {
+    opacity: 0.8;
+    transform: scale(1.05);
+}

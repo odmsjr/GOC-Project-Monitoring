@@ -5,9 +5,6 @@ import time
 import json
 import secrets
 import os
-import pymysql
-import json
-import os
 from datetime import datetime
 
 
@@ -19,64 +16,46 @@ WEBSITE_FOLDER = os.path.join(os.path.dirname(__file__), 'website')
 # ========== CONFIGURATION ==========
 CENTREON_URL = "https://cevamonitoring.logistics.corp/centreon/api/index.php"
 
-# ========== DATABASE CONFIGURATION ==========
-DB_CONFIG = {
-    'host': '10.237.97.72',
-    'port': 3306,
-    'user': 'centreon',
-    'password': 'My5QL@Cn30nBE$',
-    'database': 'centreon_storage',
-    'charset': 'utf8mb4'
-}
+
 # ===========================================
 
 # Store active sessions
 active_sessions = {}
 
-TOKEN_CACHE = {"token": None, "expires": 0}
 
 # ============================================================
 # HELPER FUNCTIONS
 # ============================================================
 
-def get_auth_token(username=None, password=None):
-    """Get Centreon auth token"""
-    now = time.time()
-    if TOKEN_CACHE["token"] and TOKEN_CACHE["expires"] > now:
-        return TOKEN_CACHE["token"]
-    
-    if username and password:
-        use_username = username
-        use_password = password
-    else:
-        use_username = "demesao"
-        use_password = "ChittyChittyBangBang!"
+def get_auth_token(username, password):
+    """Get Centreon auth token - credentials required, no fallback"""
+    if not username or not password:
+        print("ERROR: Username and password are required")
+        return None
     
     try:
         response = requests.post(
             f"{CENTREON_URL}?action=authenticate",
-            data={"username": use_username, "password": use_password},
+            data={"username": username, "password": password},
             verify=False,
             timeout=10
         )
         result = response.json()
         token = result.get("authToken")
         if token:
-            TOKEN_CACHE["token"] = token
-            TOKEN_CACHE["expires"] = now + 3500
-            print(f"Token obtained at {time.ctime()}")
+            print(f"Token obtained for user: {username} at {time.ctime()}")
+        else:
+            print(f"Auth failed for user: {username}")
         return token
     except Exception as e:
-        print(f"Auth error: {e}")
+        print(f"Auth error for user {username}: {e}")
         return None
 
 
 def get_services_by_status(status, view_type="unhandled", user_token=None):
     """Fetch services filtered by status"""
     if not user_token:
-        user_token = get_auth_token()
-    
-    if not user_token:
+        print(f"ERROR: get_services_by_status called without user_token for status={status}")
         return []
     
     params = {
@@ -116,6 +95,10 @@ def get_services_by_status(status, view_type="unhandled", user_token=None):
 
 def get_all_host_pollers(user_token):
     """Get all hosts with their poller names (instance_name)"""
+    if not user_token:
+        print("ERROR: get_all_host_pollers called without user_token")
+        return {}
+    
     params = {
         "object": "centreon_realtime_hosts",
         "action": "list",
@@ -149,20 +132,21 @@ def get_all_host_pollers(user_token):
 
 
 def get_session_token():
-    """Extract and validate session token from request"""
+    """Extract and validate session token, return (session, centreon_token)"""
     session_token = request.headers.get('X-Auth-Token')
     
     if not session_token:
-        return None
+        return None, None
     
     session = active_sessions.get(session_token)
     
     if not session or session['expires'] < time.time():
         if session_token in active_sessions:
             del active_sessions[session_token]
-        return None
+        return None, None
     
-    return session
+    # Return both the session and the stored Centreon token
+    return session, session.get('centreon_token')
 
 
 def format_duration(seconds):
@@ -224,7 +208,7 @@ def build_service_list(services, host_pollers):
 
 @app.route('/auth/login', methods=['POST'])
 def auth_login():
-    """Authenticate user against Centreon API"""
+    """Authenticate user against Centreon API - no proxy credentials"""
     data = request.get_json()
     username = data.get('username')
     password = data.get('password')
@@ -232,38 +216,28 @@ def auth_login():
     if not username or not password:
         return jsonify({"success": False, "message": "Username and password required"}), 400
     
-    try:
-        auth_response = requests.post(
-            f"{CENTREON_URL}?action=authenticate",
-            data={"username": username, "password": password},
-            verify=False,
-            timeout=10
-        )
-        
-        auth_result = auth_response.json()
-        token = auth_result.get('authToken')
-        
-        if not token:
-            return jsonify({"success": False, "message": "Invalid username or password"}), 401
-        
-        session_token = secrets.token_urlsafe(32)
-        
-        active_sessions[session_token] = {
-            "username": username,
-            "token": token,
-            "expires": time.time() + 10800  # 3 hours
-        }
-        
-        return jsonify({
-            "success": True,
-            "token": session_token,
-            "user": username,
-            "expires": time.time() + 10800
-        })
-        
-    except Exception as e:
-        print(f"Login error: {e}")
-        return jsonify({"success": False, "message": "Authentication server error"}), 500
+    # Get Centreon token using user's credentials (no fallback)
+    centreon_token = get_auth_token(username, password)
+    
+    if not centreon_token:
+        return jsonify({"success": False, "message": "Invalid username or password"}), 401
+    
+    # Create session token for this browser session
+    session_token = secrets.token_urlsafe(32)
+    
+    # Store both the session token AND the Centreon token
+    active_sessions[session_token] = {
+        "username": username,
+        "centreon_token": centreon_token,
+        "expires": time.time() + 10800  # 3 hours
+    }
+    
+    return jsonify({
+        "success": True,
+        "token": session_token,
+        "user": username,
+        "expires": time.time() + 10800
+    })
 
 
 @app.route('/auth/verify', methods=['GET'])
@@ -315,6 +289,7 @@ def serve_index_html():
 def serve_css():
     return send_from_directory(WEBSITE_FOLDER, 'style.css')
 
+
 @app.route('/pollers.css')
 def serve_pollers_css():
     return send_from_directory(WEBSITE_FOLDER, 'pollers.css')
@@ -339,17 +314,16 @@ def serve_login():
 def serve_logout():
     return send_from_directory(WEBSITE_FOLDER, 'logout.html')
 
-# ============================================================
-# SLA STATIC FILES
-# ============================================================
 
 @app.route('/sla.css')
 def serve_sla_css():
     return send_from_directory(WEBSITE_FOLDER, 'sla.css')
 
+
 @app.route('/sla.js')
 def serve_sla_js():
     return send_from_directory(WEBSITE_FOLDER, 'sla.js')
+
 
 @app.route('/sla.html')
 def serve_sla_html():
@@ -362,11 +336,11 @@ def serve_sla_html():
 
 @app.route('/api/all', methods=['GET'])
 def get_all_counts():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     critical_services = get_services_by_status("critical", "unhandled", user_token)
     warning_services = get_services_by_status("warning", "unhandled", user_token)
@@ -391,11 +365,11 @@ def get_all_counts():
 
 @app.route('/api/critical/list', methods=['GET'])
 def get_critical_list():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     # Get all host pollers
     host_pollers = get_all_host_pollers(user_token)
@@ -414,11 +388,11 @@ def get_critical_list():
 
 @app.route('/api/warning/list', methods=['GET'])
 def get_warning_list():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     # Get all host pollers
     host_pollers = get_all_host_pollers(user_token)
@@ -437,11 +411,11 @@ def get_warning_list():
 
 @app.route('/api/unknown/list', methods=['GET'])
 def get_unknown_list():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     # Get all host pollers
     host_pollers = get_all_host_pollers(user_token)
@@ -460,11 +434,11 @@ def get_unknown_list():
 
 @app.route('/api/poller/summary', methods=['GET'])
 def get_poller_summary():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     # Get all host pollers
     host_pollers = get_all_host_pollers(user_token)
@@ -515,11 +489,11 @@ def get_poller_summary():
 
 @app.route('/api/pollers/data', methods=['GET'])
 def get_pollers_data():
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
-    user_token = session['token']
+    user_token = centreon_token
     
     # Get all services with their poller info
     critical_services = get_services_by_status("critical", "unhandled", user_token)
@@ -575,15 +549,13 @@ def get_pollers_data():
     
     return jsonify({"pollers": result, "total": len(result)})
 
+
 # ============================================================
 # SLA DATA ENDPOINTS (File-based storage)
 # ============================================================
 
-import json
-import os
-from datetime import datetime
-
 SLA_FILE = os.path.join(os.path.dirname(__file__), 'sla_data.json')
+
 
 def load_sla_data():
     """Load SLA submissions from JSON file"""
@@ -595,16 +567,18 @@ def load_sla_data():
     except:
         return {"submissions": [], "next_id": 1}
 
+
 def save_sla_data(data):
     """Save SLA submissions to JSON file"""
     with open(SLA_FILE, 'w') as f:
         json.dump(data, f, indent=2, default=str)
 
+
 @app.route('/api/sla/data', methods=['POST'])
 def post_sla_data():
     """Receive SLA data from Postman and append to storage"""
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
     try:
@@ -650,11 +624,12 @@ def post_sla_data():
         print(f"Error saving SLA data: {e}")
         return jsonify({"error": str(e)}), 500
 
+
 @app.route('/api/sla/data', methods=['GET'])
 def get_sla_data():
     """Retrieve all SLA submissions"""
-    session = get_session_token()
-    if not session:
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
         return jsonify({"error": "Unauthorized"}), 401
     
     sla_data = load_sla_data()
@@ -690,8 +665,30 @@ def get_sla_data():
     })
 
 
+@app.route('/api/pollers/list', methods=['GET'])
+def get_pollers_list():
+    """Return list of ALL unique poller names from Centreon (not just those with issues)"""
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    user_token = centreon_token
+    
+    # Get all host pollers (this already gets ALL pollers from Centreon)
+    host_pollers = get_all_host_pollers(user_token)
+    
+    # Get unique poller names from ALL hosts
+    unique_pollers = sorted(set(host_pollers.values()))
+    
+    print(f"Returning {len(unique_pollers)} total pollers from Centreon")
+    
+    return jsonify({
+        "pollers": unique_pollers,
+        "total": len(unique_pollers)
+    })
+
 if __name__ == '__main__':
-    print("Starting Centreon Proxy for Grafana...")
+    print("Starting Centreon Proxy...")
     print("Listening on http://0.0.0.0:5000")
     print("\n=== ENDPOINTS ===")
     print("POST http://localhost:5000/auth/login - Login")
@@ -700,5 +697,7 @@ if __name__ == '__main__':
     print("GET http://localhost:5000/api/warning/list - Get warning services")
     print("GET http://localhost:5000/api/unknown/list - Get unknown services")
     print("GET http://localhost:5000/api/poller/summary - Get poller summary")
+    print("GET http://localhost:5000/api/pollers/data - Get pollers data")
+    print("GET/POST http://localhost:5000/api/sla/data - SLA data")
     print("================\n")
     app.run(host='0.0.0.0', port=5000, debug=False)

@@ -5,22 +5,22 @@
             <button class="refresh-btn-small" onclick="refreshPollers()">🔄 Refresh</button>
         </div>
         
-        <!-- Stats Summary Cards -->
+        <!-- Stats Summary Cards - Make them clickable -->
         <div class="poller-stats-summary" id="pollerStatsSummary">
-            <div class="stat-summary-card critical">
-                <div class="stat-label">Total Critical</div>
+            <div class="stat-summary-card critical" onclick="showFilteredServices('critical')">
+                <div class="stat-label">TOTAL CRITICAL</div>
                 <div class="stat-value" id="totalCritical">--</div>
             </div>
-            <div class="stat-summary-card warning">
-                <div class="stat-label">Total Warning</div>
+            <div class="stat-summary-card warning" onclick="showFilteredServices('warning')">
+                <div class="stat-label">TOTAL WARNING</div>
                 <div class="stat-value" id="totalWarning">--</div>
             </div>
-            <div class="stat-summary-card unknown">
-                <div class="stat-label">Total Unknown</div>
+            <div class="stat-summary-card unknown" onclick="showFilteredServices('unknown')">
+                <div class="stat-label">TOTAL UNKNOWN</div>
                 <div class="stat-value" id="totalUnknown">--</div>
             </div>
-            <div class="stat-summary-card total">
-                <div class="stat-label">Total Issues</div>
+            <div class="stat-summary-card total" onclick="showFilteredServices('all')">
+                <div class="stat-label">TOTAL ISSUES</div>
                 <div class="stat-value" id="totalIssues">--</div>
             </div>
         </div>

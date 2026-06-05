@@ -1,5 +1,5 @@
 // Configuration
-const API_URL = 'http://192.168.18.134:5000';
+const API_URL = '';
 
 // Get auth token from localStorage
 const AUTH_TOKEN = localStorage.getItem('centreon_auth_token');

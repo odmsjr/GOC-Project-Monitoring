@@ -74,28 +74,6 @@
                                 <label>Poller</label>
                                 <select id="pollerFilter" class="filter-select">
                                     <option value="all">All Pollers</option>
-                                    <option value="ATPDPoller">ATPDPoller</option>
-                                    <option value="BTLPoller">BTLPoller</option>
-                                    <option value="Central">Central</option>
-                                    <option value="DDPoller">DDPoller</option>
-                                    <option value="GCPoller">GCPoller</option>
-                                    <option value="GDC1PollerA">GDC1PollerA</option>
-                                    <option value="GDC1PollerB">GDC1PollerB</option>
-                                    <option value="GDC1PollerC">GDC1PollerC</option>
-                                    <option value="GDC1Remote">GDC1Remote</option>
-                                    <option value="GDC2PollerA">GDC2PollerA</option>
-                                    <option value="GDC2PollerB">GDC2PollerB</option>
-                                    <option value="GDC2Remote">GDC2Remote</option>
-                                    <option value="IAHPoller">IAHPoller</option>
-                                    <option value="SGPoller">SGPoller</option>
-                                    <option value="TURRemote">TURRemote</option>
-                                    <option value="USADPollerA">USADPollerA</option>
-                                    <option value="USADPollerB">USADPollerB</option>
-                                    <option value="USADPollerC">USADPollerC</option>
-                                    <option value="USADRemote">USADRemote</option>
-                                    <option value="USCDPollerA">USCDPollerA</option>
-                                    <option value="USCDPollerB">USCDPollerB</option>
-                                    <option value="USCDRemote">USCDRemote</option>
                                 </select>
                             </div>
                         </div>
@@ -123,6 +101,7 @@
                             <h3 class="section-title" id="sectionTitle">Critical Services</h3>
                             <span class="service-count" id="serviceCount">0</span>
                         </div>
+                        <div id="filterIndicator" style="display: none;"></div>
                         <div class="dashboard-pagination-controls">
                             <span class="dashboard-pagination-label">Show:</span>
                             <select id="dashboardPageSizeSelect" class="dashboard-page-size-select">
@@ -173,7 +152,7 @@
         // DASHBOARD LOGIC
         // ============================================================
         
-        const API_URL = 'http://192.168.18.134:5000';
+        const API_URL = '';
         
         let cachedCriticalServices = [];
         let cachedWarningServices = [];
@@ -247,21 +226,65 @@
         
         function getCurrentServices() {
             let services;
-            switch (currentTableType) {
-                case 'critical': services = [...cachedCriticalServices]; break;
-                case 'warning': services = [...cachedWarningServices]; break;
-                case 'unknown': services = [...cachedUnknownServices]; break;
-                default: services = [...cachedCriticalServices];
+            
+            // If we need to show all statuses for a poller (from Pollers tab)
+            if (window.showAllStatusesForPoller) {
+                // Combine all three statuses
+                services = [
+                    ...cachedCriticalServices,
+                    ...cachedWarningServices,
+                    ...cachedUnknownServices
+                ];
+                // Clear the flag after using
+                window.showAllStatusesForPoller = false;
+            } else {
+                // Normal behavior: show only one status
+                switch (currentTableType) {
+                    case 'critical': services = [...cachedCriticalServices]; break;
+                    case 'warning': services = [...cachedWarningServices]; break;
+                    case 'unknown': services = [...cachedUnknownServices]; break;
+                    default: services = [...cachedCriticalServices];
+                }
             }
+            
+            // Apply poller filter
             if (currentFilters.poller !== 'all') {
+                const beforeCount = services.length;
                 services = services.filter(s => s.poller === currentFilters.poller);
             }
+            
             return services;
         }
         
         function renderDashboardTable() {
             const tbody = document.getElementById('servicesTableBody');
             if (!tbody) return;
+            
+            const sectionTitle = document.getElementById('sectionTitle');
+            const filterIndicator = document.getElementById('filterIndicator');
+            
+            // Update section title if showing all statuses for a specific poller
+            if (window.showAllStatusesForPoller && currentFilters.poller !== 'all') {
+                if (sectionTitle) sectionTitle.textContent = `All Services for ${currentFilters.poller}`;
+            } else {
+                // Normal title based on type
+                if (sectionTitle) {
+                    if (currentTableType === 'critical') sectionTitle.textContent = 'Critical Services';
+                    else if (currentTableType === 'warning') sectionTitle.textContent = 'Warning Services';
+                    else if (currentTableType === 'unknown') sectionTitle.textContent = 'Unknown Services';
+                }
+            }
+            
+            // Update filter indicator badge
+            if (filterIndicator) {
+                if (currentFilters.poller !== 'all') {
+                    filterIndicator.innerHTML = `<span class="filter-badge">Filter: ${currentFilters.poller}</span>`;
+                    filterIndicator.style.display = 'inline-block';
+                } else {
+                    filterIndicator.innerHTML = '';
+                    filterIndicator.style.display = 'none';
+                }
+            }
             
             const services = getCurrentServices();
             const filtered = filterServices(services);
@@ -275,7 +298,7 @@
             // Store filtered services for pagination
             dashboardAllFilteredServices = filtered;
             
-            // Sort the FULL filtered list FIRST, not after pagination
+            // Sort the FULL filtered list FIRST
             const sortedFullList = sortServices(dashboardAllFilteredServices);
             
             const totalItems = sortedFullList.length;
@@ -298,11 +321,10 @@
             if (nextBtn) nextBtn.disabled = dashboardCurrentPage >= totalPages;
             
             if (pageItems.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">No services found</div></td>';
+                tbody.innerHTML = '<tr><td colspan="4" class="loading-cell">No services found</div></tr>';
                 return;
             }
             
-            // No need to sort again - pageItems is already sorted
             let html = '';
             for (const s of pageItems) {
                 let output = s.output || '';
@@ -402,15 +424,121 @@
                 if (title) title.textContent = 'Unknown Services';
             }
         }
+
+        async function populatePollerDropdown() {
+            const select = document.getElementById('pollerFilter');
+            if (!select) return;
+            
+            try {
+                console.log('Fetching pollers from API...');
+                const response = await authFetch(`${API_URL}/api/pollers/list`);
+                const data = await response.json();
+                
+                // Complete list of all pollers (including remotes that may have no hosts)
+                const allKnownPollers = [
+                    'ATPDPoller',
+                    'BTLPoller',
+                    'Central',
+                    'DDPoller',
+                    'GCPoller',
+                    'GDC1PollerA',
+                    'GDC1PollerB',
+                    'GDC1PollerC',
+                    'GDC1Remote',
+                    'GDC2PollerA',
+                    'GDC2PollerB',
+                    'GDC2Remote',
+                    'IAHPoller',
+                    'SGPoller',
+                    'TURRemote',
+                    'USADPollerA',
+                    'USADPollerB',
+                    'USADPollerC',
+                    'USADRemote',
+                    'USCDPollerA',
+                    'USCDPollerB',
+                    'USCDRemote'
+                ];
+                
+                // Start with API pollers, then add any missing from the master list
+                let allPollers = [...(data.pollers || [])];
+                
+                for (const poller of allKnownPollers) {
+                    if (!allPollers.includes(poller)) {
+                        allPollers.push(poller);
+                    }
+                }
+                
+                allPollers.sort(); // Sort alphabetically
+                
+                // Clear existing options (keep the "All Pollers" option)
+                while (select.options.length > 1) {
+                    select.remove(1);
+                }
+                
+                // Add each poller
+                for (const poller of allPollers) {
+                    const option = document.createElement('option');
+                    option.value = poller;
+                    option.textContent = poller;
+                    select.appendChild(option);
+                }
+                
+                const apiCount = data.pollers?.length || 0;
+                const manualCount = allPollers.length - apiCount;
+                console.log(`Loaded ${allPollers.length} pollers (${apiCount} from API + ${manualCount} manually added)`);
+                
+            } catch (error) {
+                console.error('Error loading pollers:', error);
+                
+                // Fallback: show all known pollers even if API fails
+                const allKnownPollers = [
+                    'ATPDPoller', 'BTLPoller', 'Central', 'DDPoller', 'GCPoller',
+                    'GDC1PollerA', 'GDC1PollerB', 'GDC1PollerC', 'GDC1Remote',
+                    'GDC2PollerA', 'GDC2PollerB', 'GDC2Remote', 'IAHPoller',
+                    'SGPoller', 'TURRemote', 'USADPollerA', 'USADPollerB', 'USADPollerC',
+                    'USADRemote', 'USCDPollerA', 'USCDPollerB', 'USCDRemote'
+                ];
+                
+                while (select.options.length > 1) {
+                    select.remove(1);
+                }
+                
+                for (const poller of allKnownPollers) {
+                    const option = document.createElement('option');
+                    option.value = poller;
+                    option.textContent = poller;
+                    select.appendChild(option);
+                }
+                
+                console.log(`Fallback: Loaded ${allKnownPollers.length} pollers from hardcoded list`);
+            }
+        }
         
         async function fetchCounts() {
             try {
                 const response = await authFetch(`${API_URL}/api/all`);
                 const data = await response.json();
-                document.getElementById('critical').textContent = data.critical;
-                document.getElementById('warning').textContent = data.warning;
-                document.getElementById('unknown').textContent = data.unknown;
-            } catch(e) { console.error(e); }
+                
+                // If a specific poller is selected, we need to get counts for that poller only
+                if (currentFilters.poller !== 'all') {
+                    // Fetch the filtered counts from the poller's services
+                    const criticalFiltered = cachedCriticalServices.filter(s => s.poller === currentFilters.poller).length;
+                    const warningFiltered = cachedWarningServices.filter(s => s.poller === currentFilters.poller).length;
+                    const unknownFiltered = cachedUnknownServices.filter(s => s.poller === currentFilters.poller).length;
+                    
+                    document.getElementById('critical').textContent = criticalFiltered;
+                    document.getElementById('warning').textContent = warningFiltered;
+                    document.getElementById('unknown').textContent = unknownFiltered;
+                } else {
+                    // Show all counts
+                    document.getElementById('critical').textContent = data.critical;
+                    document.getElementById('warning').textContent = data.warning;
+                    document.getElementById('unknown').textContent = data.unknown;
+                }
+            } catch(e) { 
+                console.error(e); 
+            }
         }
         
         async function fetchCriticalServices() {
@@ -453,6 +581,9 @@
                 currentFilters.poller = e.target.value; 
                 dashboardCurrentPage = 1;
                 renderTable(); 
+                // Also reset the showAllStatuses flag when manually changing dropdown
+                window.showAllStatusesForPoller = false;
+                fetchCounts(); // Update stat cards
             });
             document.querySelectorAll('.sortable-header').forEach(h => {
                 h.addEventListener('click', () => { const col = h.getAttribute('data-column'); if (col) sortBy(col); });
@@ -541,14 +672,54 @@
             let html = '';
             for (const p of pageItems) {
                 html += `<tr>
-                    <td class="poller-name">${escapeHtml(p.Poller || 'Unknown')}</div>
-                    <td class="critical-number">${escapeHtml(p.Critical || 0)}</div>
-                    <td class="warning-number">${escapeHtml(p.Warning || 0)}</div>
-                    <td class="unknown-number">${escapeHtml(p.Unknown || 0)}</div>
+                    <td class="poller-name" data-poller="${escapeHtml(p.Poller || 'Unknown')}" style="cursor: pointer;">${escapeHtml(p.Poller || 'Unknown')}</div>
+                    <td class="critical-number clickable-number" data-poller="${escapeHtml(p.Poller || 'Unknown')}" data-type="critical" style="cursor: pointer;">${escapeHtml(p.Critical || 0)}</div>
+                    <td class="warning-number clickable-number" data-poller="${escapeHtml(p.Poller || 'Unknown')}" data-type="warning" style="cursor: pointer;">${escapeHtml(p.Warning || 0)}</div>
+                    <td class="unknown-number clickable-number" data-poller="${escapeHtml(p.Poller || 'Unknown')}" data-type="unknown" style="cursor: pointer;">${escapeHtml(p.Unknown || 0)}</div>
                     <td class="total-number">${escapeHtml(p.Total || 0)}</div>
                 </tr>`;
             }
             tbody.innerHTML = html;
+            
+            // ============================================================
+            // ADD CLICK HANDLERS FOR POLLER NAMES
+            // ============================================================
+            document.querySelectorAll('#pollersTableBody .poller-name').forEach(el => {
+                el.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const pollerName = this.getAttribute('data-poller');
+                    
+                    // Store filter in localStorage
+                    localStorage.setItem('poller_filter_target', pollerName);
+                    localStorage.setItem('poller_filter_type', 'all');
+                    
+                    // Switch to dashboard tab (filter will be applied in switchPage)
+                    if (typeof switchPage === 'function') {
+                        switchPage('dashboard');
+                    }
+                });
+            });
+            
+            // ============================================================
+            // ADD CLICK HANDLERS FOR CRITICAL/WARNING/UNKNOWN NUMBERS
+            // ============================================================
+            document.querySelectorAll('#pollersTableBody .clickable-number').forEach(el => {
+                el.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const pollerName = this.getAttribute('data-poller');
+                    const type = this.getAttribute('data-type');
+                    console.log('Number clicked:', pollerName, type);
+                    
+                    // Store filter and switch to dashboard
+                    localStorage.setItem('poller_filter_target', pollerName);
+                    localStorage.setItem('poller_filter_type', type);
+                    
+                    // Switch to dashboard tab
+                    if (typeof switchPage === 'function') {
+                        switchPage('dashboard');
+                    }
+                });
+            });
         }
         
         function changePage(delta) {
@@ -671,6 +842,36 @@
                 if (slaPage) slaPage.classList.remove('active');
                 pageTitle.textContent = 'Service Status Dashboard';
                 refreshBtn.onclick = () => refreshDashboard();
+                
+                // ============================================================
+                // CHECK FOR POLLER FILTER FROM POLLERS TAB
+                // ============================================================
+                const targetPoller = localStorage.getItem('poller_filter_target');
+                const targetType = localStorage.getItem('poller_filter_type');
+                
+                if (targetPoller) {
+                    
+                    // Set the poller filter
+                    currentFilters.poller = targetPoller;
+                    
+                    // Set the service type
+                    if (targetType === 'all') {
+                        window.showAllStatusesForPoller = true;
+                        currentTableType = 'critical';
+                    } else {
+                        currentTableType = targetType;
+                        window.showAllStatusesForPoller = false;
+                    }
+                    
+                    // Clear localStorage after applying
+                    localStorage.removeItem('poller_filter_target');
+                    localStorage.removeItem('poller_filter_type');
+                    
+                    // Refresh the dashboard to show filtered data
+                    refreshDashboard();
+                }
+                // ============================================================
+                
                 refreshDashboard();
             } else if (page === 'pollers') {
                 dashboardPage.classList.remove('active');
@@ -726,8 +927,53 @@
             localStorage.removeItem('centreon_expires');
             window.location.href = 'logout.html';
         }
+
+
         
         async function init() {
+            // ============================================================
+            // CHECK FOR POLLERS TAB FILTERS
+            // ============================================================
+            const targetPoller = localStorage.getItem('poller_filter_target');
+            const targetType = localStorage.getItem('poller_filter_type');
+            
+            if (targetPoller) {
+                console.log('Applying poller filter from Pollers tab:', targetPoller, targetType);
+                
+                // Set the poller filter variable
+                currentFilters.poller = targetPoller;
+                
+                // Set the service type
+                if (targetType === 'all') {
+                    window.showAllStatusesForPoller = true;
+                    currentTableType = 'critical';
+                } else {
+                    currentTableType = targetType;
+                    window.showAllStatusesForPoller = false;
+                }
+                
+                // Clear localStorage after applying
+                localStorage.removeItem('poller_filter_target');
+                localStorage.removeItem('poller_filter_type');
+                
+                // Refresh the dashboard data
+                refreshDashboard();
+                
+                // Update the dropdown AFTER a short delay (ensures Dashboard is active)
+                setTimeout(() => {
+                    const pollerDropdown = document.getElementById('pollerFilter');
+                    if (pollerDropdown) {
+                        pollerDropdown.value = targetPoller;
+                        console.log('Dropdown updated to:', pollerDropdown.value);
+                        // Trigger the change event to update anything else
+                        const changeEvent = new Event('change', { bubbles: true });
+                        pollerDropdown.dispatchEvent(changeEvent);
+                    }
+                }, 500);
+            }
+
+            // ============================================================
+            
             updateTimestamp();
             setupNavigation();
             setupDashboardListeners();
@@ -736,6 +982,14 @@
             await fetchCriticalServices();
             await fetchWarningServices();
             await fetchUnknownServices();
+            await populatePollerDropdown();
+            
+            // Re-apply filter after data is loaded (if coming from Pollers tab)
+            if (targetPoller) {
+                console.log('Re-applying filter after data load...');
+                renderTable(); // Force re-render with the filter
+            }
+            
             switchPage('dashboard');
             setInterval(updateTimestamp, 30000);
         }
@@ -752,5 +1006,6 @@
         
         init();
     </script>
+
 </body>
 </html>
