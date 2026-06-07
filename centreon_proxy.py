@@ -6,7 +6,29 @@ import json
 import secrets
 import os
 from datetime import datetime
+import json
 
+# ============================================================
+# ACKNOWLEDGEMENT STORAGE (JSON file)
+# ============================================================
+ACK_FILE = os.path.join(os.path.dirname(__file__), 'acknowledgements.json')
+
+def load_acks():
+    """Load acknowledgements from JSON file"""
+    if not os.path.exists(ACK_FILE):
+        return {}
+    try:
+        with open(ACK_FILE, 'r') as f:
+            return json.load(f)
+    except:
+        return {}
+
+def save_acks(acks):
+    """Save acknowledgements to JSON file"""
+    with open(ACK_FILE, 'w') as f:
+        json.dump(acks, f, indent=2)
+
+# ============================================================
 
 app = Flask(__name__)
 CORS(app, origins='*', allow_headers=['Content-Type', 'centreon-auth-token', 'X-Auth-Token'], supports_credentials=True)
@@ -686,6 +708,82 @@ def get_pollers_list():
         "pollers": unique_pollers,
         "total": len(unique_pollers)
     })
+
+# ============================================================
+# ACKNOWLEDGEMENT API ENDPOINTS
+# ============================================================
+
+ACK_FILE = os.path.join(os.path.dirname(__file__), 'acknowledgements.json')
+
+def load_acks():
+    """Load acknowledgements from JSON file"""
+    if not os.path.exists(ACK_FILE):
+        return {}
+    try:
+        with open(ACK_FILE, 'r') as f:
+            return json.load(f)
+    except:
+        return {}
+
+def save_acks(acks):
+    """Save acknowledgements to JSON file"""
+    with open(ACK_FILE, 'w') as f:
+        json.dump(acks, f, indent=2)
+
+@app.route('/api/acknowledge', methods=['POST'])
+def acknowledge_service():
+    """Store acknowledgement for a service"""
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    data = request.get_json()
+    service_key = data.get('service_key')
+    
+    if not service_key:
+        return jsonify({"error": "service_key required"}), 400
+    
+    acks = load_acks()
+    
+    acks[service_key] = {
+        "acknowledged_by": session['username'],
+        "acknowledged_at": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        "host": data.get('host'),
+        "service": data.get('service'),
+        "status": data.get('status')
+    }
+    
+    save_acks(acks)
+    
+    return jsonify({
+        "success": True,
+        "message": "Service acknowledged",
+        "acknowledged_by": session['username'],
+        "acknowledged_at": acks[service_key]['acknowledged_at']
+    })
+
+@app.route('/api/acknowledgement_status', methods=['GET'])
+def get_acknowledgement_status():
+    """Get acknowledgement status for a service"""
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    service_key = request.args.get('service_key')
+    
+    if not service_key:
+        return jsonify({"error": "service_key required"}), 400
+    
+    acks = load_acks()
+    
+    if service_key in acks:
+        return jsonify({
+            "acknowledged": True,
+            "acknowledged_by": acks[service_key]['acknowledged_by'],
+            "acknowledged_at": acks[service_key]['acknowledged_at']
+        })
+    else:
+        return jsonify({"acknowledged": False})
 
 if __name__ == '__main__':
     print("Starting Centreon Proxy...")

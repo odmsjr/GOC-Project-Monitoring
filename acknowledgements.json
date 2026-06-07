@@ -1,0 +1,93 @@
+{
+  "FW-ANKDFWDC001|NETSEC-PALOALTO-INTERFACE STATUS": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 18:00:39",
+    "host": "FW-ANKDFWDC001",
+    "service": "NETSEC-PALOALTO-INTERFACE STATUS",
+    "status": "critical"
+  },
+  "USPLATLRPL1001D.na.bpww.org|CEVA ORACLE CONNECTION TIME - CUSTOM- BPWMS": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 17:05:35",
+    "host": "USPLATLRPL1001D.na.bpww.org",
+    "service": "CEVA ORACLE CONNECTION TIME - CUSTOM- BPWMS",
+    "status": "critical"
+  },
+  "mail.bollore-logistics.com|CERTIFICATE EXPIRATION": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 18:00:41",
+    "host": "mail.bollore-logistics.com",
+    "service": "CERTIFICATE EXPIRATION",
+    "status": "critical"
+  },
+  "csi-pop.bollore-logistics.com|CERTIFICATE EXPIRATION": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 19:21:37",
+    "host": "csi-pop.bollore-logistics.com",
+    "service": "CERTIFICATE EXPIRATION",
+    "status": "critical"
+  },
+  "csi-imap.bollore-logistics.com|CERTIFICATATE EXPIRATION": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 19:21:38",
+    "host": "csi-imap.bollore-logistics.com",
+    "service": "CERTIFICATATE EXPIRATION",
+    "status": "critical"
+  },
+  "GLSDVLITWIKI001.logistics.corp|CEVA LINUX SWAP MEMORY": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 19:21:39",
+    "host": "GLSDVLITWIKI001.logistics.corp",
+    "service": "CEVA LINUX SWAP MEMORY",
+    "status": "critical"
+  },
+  "SW-NA0473-USCDSWCORE001|CEVA DATACENTER CRC ERROR": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 19:21:39",
+    "host": "SW-NA0473-USCDSWCORE001",
+    "service": "CEVA DATACENTER CRC ERROR",
+    "status": "critical"
+  },
+  "GLPDVLCENTDEV001.logistics.corp|CEVA LINUX DISK SPACE": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 17:46:30",
+    "host": "GLPDVLCENTDEV001.logistics.corp",
+    "service": "CEVA LINUX DISK SPACE",
+    "status": "critical"
+  },
+  "SW-NL-RTM-02-GDC2-GLSDSWN9K002|CEVA DATACENTER NETWORK INTERFACE STATUS Ethernet 1/9": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 17:46:31",
+    "host": "SW-NL-RTM-02-GDC2-GLSDSWN9K002",
+    "service": "CEVA DATACENTER NETWORK INTERFACE STATUS Ethernet 1/9",
+    "status": "critical"
+  },
+  "GLPDVLAPP290.logistics.corp|CEVA LINUX DISK SPACE /local": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 17:46:31",
+    "host": "GLPDVLAPP290.logistics.corp",
+    "service": "CEVA LINUX DISK SPACE /local",
+    "status": "critical"
+  },
+  "myceva|PROM PROBE SUCCESS - PUBLICTRACKING-WMCC016990-OH101-0014041-1.0.0": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 18:00:56",
+    "host": "myceva",
+    "service": "PROM PROBE SUCCESS - PUBLICTRACKING-WMCC016990-OH101-0014041-1.0.0",
+    "status": "critical"
+  },
+  "myceva|PROM PROBE SUCCESS - LATENCY MYCEVAREPORTING-MYCEVASRE-682": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 18:30:56",
+    "host": "myceva",
+    "service": "PROM PROBE SUCCESS - LATENCY MYCEVAREPORTING-MYCEVASRE-682",
+    "status": "critical"
+  },
+  "GLSDVLPGDB371.logistics.corp|POSTGRES CPU IO WAIT": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-07 19:21:42",
+    "host": "GLSDVLPGDB371.logistics.corp",
+    "service": "POSTGRES CPU IO WAIT",
+    "status": "critical"
+  }
+}

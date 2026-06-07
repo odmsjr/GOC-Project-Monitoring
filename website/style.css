@@ -1,3 +1,15 @@
+/* ============================================================ */
+/* CENTREON DASHBOARD - MAIN STYLESHEET
+/* ============================================================ */
+/* This stylesheet controls the entire dashboard appearance:
+   - Sidebar navigation
+   - Dashboard filters and stat cards
+   - Services table (5 columns including Acknowledged)
+   - Pollers page
+   - SLA page
+   - Responsive design for mobile/tablet
+   ============================================================ */
+
 /* Reset & Base */
 * {
     margin: 0;
@@ -11,14 +23,14 @@ body {
     color: #e6edf3;
 }
 
-/* App Container */
+/* App Container - Flex layout for sidebar + content */
 .app-container {
     display: flex;
     min-height: 100vh;
 }
 
 /* ============================================================ */
-/* LEFT SIDEBAR */
+/* LEFT SIDEBAR - Navigation menu */
 /* ============================================================ */
 .sidebar {
     width: 260px;
@@ -133,7 +145,7 @@ body {
 }
 
 /* ============================================================ */
-/* MAIN CONTENT */
+/* MAIN CONTENT AREA */
 /* ============================================================ */
 .main-content {
     flex: 1;
@@ -141,7 +153,7 @@ body {
     padding: 24px 32px;
 }
 
-/* Content Header */
+/* Content Header - Title and Refresh Button */
 .content-header {
     display: flex;
     justify-content: space-between;
@@ -154,8 +166,6 @@ body {
     font-weight: 800;
     color: #e6edf3;
 }
-
-
 
 .refresh-btn {
     background-color: #21262d;
@@ -186,7 +196,7 @@ body {
     flex-wrap: wrap;
 }
 
-/* FILTER SECTION - LEFT SIDE */
+/* FILTER SECTION - LEFT SIDE (Host, Service, Poller filters) */
 .filter-section {
     width: 320px;
     flex-shrink: 0;
@@ -235,7 +245,7 @@ body {
     color: #6e7681;
 }
 
-/* STATUS CARDS - RIGHT SIDE */
+/* STATUS CARDS - RIGHT SIDE (Critical, Warning, Unknown counts) */
 .stats-grid {
     flex: 1;
     display: flex;
@@ -260,7 +270,7 @@ body {
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
-/* Active state for selected card */
+/* Active state for selected card (which status is currently shown) */
 .stat-card.active {
     outline: 2px solid #1f6feb;
     outline-offset: 2px;
@@ -282,7 +292,7 @@ body {
     text-transform: uppercase;
 }
 
-/* Card border colors */
+/* Card border colors for each status */
 .critical {
     border-left-color: #d44a3a;
     background: linear-gradient(135deg, #161b22 0%, #1a1a2e 100%);
@@ -307,6 +317,7 @@ body {
     color: #808080;
 }
 
+/* Poller Dropdown Select */
 .filter-select {
     width: 100%;
     padding: 10px 12px;
@@ -333,7 +344,7 @@ body {
 }
 
 /* ============================================================ */
-/* SERVICES TABLE SECTION */
+/* SERVICES TABLE SECTION - Main data table */
 /* ============================================================ */
 .services-section {
     background-color: #161b22;
@@ -343,30 +354,42 @@ body {
     margin-top: 0;
 }
 
+/* Section Header - Title, Count, Pagination */
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;
     border-bottom: 1px solid #30363d;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.section-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .section-title {
     font-size: 16px;
     font-weight: 600;
     color: #e6edf3;
+    margin: 0;
 }
 
+/* Table Wrapper - Enables horizontal scroll if needed */
 .table-wrapper {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
-/* Services Table */
+/* Services Table - 5 columns: Host, Service, Output, Duration, Acknowledged */
 .services-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
-    table-layout: fixed;
+    table-layout: fixed;  /* Fixed layout for predictable column widths */
 }
 
 .services-table th {
@@ -385,39 +408,57 @@ body {
     vertical-align: top;
 }
 
-.services-table tr:hover td {
-    background-color: #21262d;
-}
-
-/* Set specific column widths */
+/* Column widths for 6-column table - optimized */
 .services-table th:nth-child(1),
 .services-table td:nth-child(1) {
-    width: 25%;
+    width: 15%;  /* Host column - increased */
 }
 
 .services-table th:nth-child(2),
 .services-table td:nth-child(2) {
-    width: 25%;
+    width: 15%;  /* Service column - increased */
 }
 
 .services-table th:nth-child(3),
 .services-table td:nth-child(3) {
-    width: 40%;
+    width: 35%;  /* Output column - increased */
 }
 
 .services-table th:nth-child(4),
 .services-table td:nth-child(4) {
-    width: 10%;
-    text-align: right;
+    width: 8%;   /* Duration column - unchanged */
 }
 
+.services-table th:nth-child(5),
+.services-table td:nth-child(5) {
+    width: 12%;  /* Acknowledged column - slightly increased */
+}
+
+.services-table th:nth-child(6),
+.services-table td:nth-child(6) {
+    width: 15%;  /* Acknowledged By column - REDUCED from 28% to 15% */
+}
+
+/* Right-align duration values */
 .services-table td:nth-child(4) {
     text-align: right;
     font-family: monospace;
     white-space: nowrap;
 }
 
-/* Sortable Headers */
+/* Word wrap for output column - allows long text to wrap */
+.services-table td:nth-child(3) {
+    word-wrap: break-word;
+    white-space: normal;
+    line-height: 1.4;
+}
+
+/* Hover effect for table rows */
+.services-table tr:hover td {
+    background-color: #21262d;
+}
+
+/* Sortable Headers - Click to sort */
 .sortable-header {
     cursor: pointer;
     user-select: none;
@@ -453,9 +494,9 @@ body {
     color: #8b949e;
 }
 
-/* ============================================================
-   SERVICE COUNT BADGE
-   ============================================================ */
+/* ============================================================ */
+/* SERVICE COUNT BADGE - Shows number of services in current view */
+/* ============================================================ */
 .service-count {
     background-color: #21262d;
     padding: 4px 10px;
@@ -473,292 +514,8 @@ body {
 }
 
 /* ============================================================ */
-/* SCROLLBAR */
+/* DASHBOARD PAGINATION CONTROLS */
 /* ============================================================ */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #0d1117;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #30363d;
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #484f58;
-}
-
-/* ============================================================ */
-/* RESPONSIVE DESIGN */
-/* ============================================================ */
-@media (max-width: 1024px) {
-    .top-row {
-        flex-direction: column;
-        align-items: stretch;
-    }
-    
-    .filter-section {
-        width: 100%;
-    }
-    
-    .stats-grid {
-        justify-content: center;
-    }
-}
-
-@media (max-width: 768px) {
-    .sidebar {
-        width: 70px;
-        transform: translateX(-100%);
-        transition: transform 0.3s;
-    }
-    
-    .sidebar.open {
-        transform: translateX(0);
-    }
-    
-    .logo-text,
-    .nav-text,
-    .sidebar-footer .refresh-text {
-        display: none;
-    }
-    
-    .main-content {
-        margin-left: 0;
-        padding: 16px;
-    }
-    
-    .stats-grid {
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-    
-    .stat-card {
-        min-width: calc(33.33% - 8px);
-        padding: 16px 12px;
-    }
-    
-    .stat-number {
-        font-size: 28px;
-    }
-    
-    .services-table {
-        font-size: 11px;
-    }
-    
-    .services-table th,
-    .services-table td {
-        padding: 8px 10px;
-    }
-}
-
-@media (max-width: 480px) {
-    .stat-card {
-        min-width: calc(50% - 6px);
-    }
-    
-    .content-header {
-        flex-direction: column;
-        gap: 12px;
-        align-items: flex-start;
-    }
-}
-
-
-/* ============================================================
-   POLLERS PAGE STYLES (Moved from SPA)
-   ============================================================ */
-
-/* Page containers */
-.page {
-    display: none;
-}
-.page.active {
-    display: block;
-}
-
-/* Pollers page specific styles */
-.pollers-container {
-    background-color: #161b22;
-    border-radius: 12px;
-    border: 1px solid #30363d;
-    overflow-x: auto;
-}
-
-.pollers-header {
-    padding: 20px;
-    border-bottom: 1px solid #30363d;
-}
-
-.pollers-header h2 {
-    font-size: 18px;
-    font-weight: 600;
-    color: #e6edf3;
-    margin-bottom: 16px;
-}
-
-.search-bar {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 10px;
-}
-
-.search-input {
-    flex: 1;
-    padding: 10px 14px;
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    color: #e6edf3;
-    font-size: 13px;
-}
-
-.search-input:focus {
-    outline: none;
-    border-color: #1f6feb;
-    box-shadow: 0 0 0 3px rgba(31,111,235,0.2);
-}
-
-.pollers-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-
-.pollers-table th {
-    text-align: left;
-    padding: 12px 16px;
-    background-color: #0d1117;
-    color: #8b949e;
-    font-weight: 600;
-    border-bottom: 1px solid #30363d;
-    white-space: nowrap;
-}
-
-.pollers-table td {
-    padding: 12px 16px;
-    border-bottom: 1px solid #21262d;
-    color: #e6edf3;
-}
-
-.pollers-table tr:hover td {
-    background-color: #21262d;
-}
-
-.poller-name {
-    font-weight: 600;
-    color: #88ccff;
-}
-
-.status-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-.status-enabled {
-    background-color: #1a4731;
-    color: #3fb950;
-}
-
-.yes-badge {
-    color: #3fb950;
-    font-weight: 600;
-}
-
-.no-badge {
-    color: #f85149;
-    font-weight: 600;
-}
-
-.action-icon {
-    cursor: pointer;
-    font-size: 16px;
-    opacity: 0.7;
-    padding: 0 4px;
-}
-
-.action-icon:hover {
-    opacity: 1;
-}
-
-.table-count {
-    padding: 12px 20px;
-    border-top: 1px solid #30363d;
-    color: #8b949e;
-    font-size: 12px;
-    text-align: right;
-}
-
-.loading-cell {
-    text-align: center;
-    padding: 48px !important;
-    color: #8b949e;
-}
-
-/* Pollers table wrapper */
-.pollers-table-wrapper {
-    overflow-x: auto;
-}
-
-/* Poller count colors */
-.critical-count {
-    color: #d44a3a;
-    font-weight: bold;
-}
-
-.warning-count {
-    color: #ff9830;
-    font-weight: bold;
-}
-
-.total-count {
-    color: #88ccff;
-    font-weight: bold;
-}
-
-/* Section Header with Pagination - Title on Left, Pagination on Right */
-.section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 20px;
-    border-bottom: 1px solid #30363d;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.section-header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.section-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #e6edf3;
-    margin: 0;
-}
-
-.service-count {
-    background-color: #21262d;
-    padding: 4px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #e6edf3;
-    border: 1px solid #30363d;
-}
-
-/* Dashboard Pagination Controls - on the right side */
 .dashboard-pagination-controls {
     display: flex;
     align-items: center;
@@ -833,6 +590,9 @@ body {
     border-radius: 20px;
 }
 
+/* ============================================================ */
+/* FILTER INDICATOR BADGE - Shows current poller filter */
+/* ============================================================ */
 .filter-badge {
     background: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
     color: white;
@@ -848,6 +608,455 @@ body {
     letter-spacing: 0.3px;
 }
 
-.filter-badge::before {
+/* ============================================================ */
+/* ACKNOWLEDGEMENT BUTTON & BADGE - For acknowledging issues */
+/* ============================================================ */
+/* Acknowledge button - Green, appears on each service row */
+.ack-btn {
+    background-color: #238636;
+    border: none;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.ack-btn:hover {
+    background-color: #2ea043;
+    transform: scale(1.02);
+}
+
+/* Acknowledged badge - Purple */
+.ack-badge {
+    background-color: #6f42c1 !important;  /* Purple */
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.ack-badge:hover {
+    background-color: #8556d6 !important;  /* Lighter purple on hover */
+}
+
+/* Acknowledgement cell styling */
+.ack-cell {
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ============================================================ */
+/* SCROLLBAR - Custom styled scrollbar */
+/* ============================================================ */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #484f58;
+}
+
+/* ============================================================ */
+/* RESPONSIVE DESIGN - Mobile and tablet adjustments */
+/* ============================================================ */
+@media (max-width: 1024px) {
+    .top-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .filter-section {
+        width: 100%;
+    }
+    
+    .stats-grid {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 70px;
+        transform: translateX(-100%);
+        transition: transform 0.3s;
+    }
+    
+    .sidebar.open {
+        transform: translateX(0);
+    }
+    
+    .logo-text,
+    .nav-text,
+    .sidebar-footer .refresh-text {
+        display: none;
+    }
+    
+    .main-content {
+        margin-left: 0;
+        padding: 16px;
+    }
+    
+    .stats-grid {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    
+    .stat-card {
+        min-width: calc(33.33% - 8px);
+        padding: 16px 12px;
+    }
+    
+    .stat-number {
+        font-size: 28px;
+    }
+    
+    .services-table {
+        font-size: 11px;
+    }
+    
+    .services-table th,
+    .services-table td {
+        padding: 8px 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .stat-card {
+        min-width: calc(50% - 6px);
+    }
+    
+    .content-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+}
+
+/* ============================================================ */
+/* POLLERS PAGE STYLES */
+/* ============================================================ */
+
+/* Page containers - SPA page switching */
+.page {
+    display: none;
+}
+.page.active {
+    display: block;
+}
+
+/* Pollers page container */
+.pollers-container {
+    background-color: #161b22;
+    border-radius: 12px;
+    border: 1px solid #30363d;
+    overflow-x: auto;
+}
+
+.pollers-header {
+    padding: 20px;
+    border-bottom: 1px solid #30363d;
+}
+
+.pollers-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #e6edf3;
+    margin-bottom: 16px;
+}
+
+/* Search bar on Pollers page */
+.search-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.search-input {
+    flex: 1;
+    padding: 10px 14px;
+    background-color: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    color: #e6edf3;
+    font-size: 13px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #1f6feb;
+    box-shadow: 0 0 0 3px rgba(31,111,235,0.2);
+}
+
+/* Pollers table */
+.pollers-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.pollers-table th {
+    text-align: left;
+    padding: 12px 16px;
+    background-color: #0d1117;
+    color: #8b949e;
+    font-weight: 600;
+    border-bottom: 1px solid #30363d;
+    white-space: nowrap;
+}
+
+.pollers-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #21262d;
+    color: #e6edf3;
+}
+
+.pollers-table tr:hover td {
+    background-color: #21262d;
+}
+
+/* Poller name styling - clickable */
+.poller-name {
+    font-weight: 600;
+    color: #88ccff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.poller-name:hover {
+    color: #58a6ff !important;
+    text-decoration: underline;
+}
+
+/* Clickable numbers on Pollers page */
+.clickable-number {
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clickable-number:hover {
+    opacity: 0.8;
+    transform: scale(1.05);
+}
+
+/* Status badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.status-enabled {
+    background-color: #1a4731;
+    color: #3fb950;
+}
+
+.yes-badge {
+    color: #3fb950;
+    font-weight: 600;
+}
+
+.no-badge {
+    color: #f85149;
+    font-weight: 600;
+}
+
+.action-icon {
+    cursor: pointer;
+    font-size: 16px;
+    opacity: 0.7;
+    padding: 0 4px;
+}
+
+.action-icon:hover {
+    opacity: 1;
+}
+
+/* Table count footer */
+.table-count {
+    padding: 12px 20px;
+    border-top: 1px solid #30363d;
+    color: #8b949e;
     font-size: 12px;
+    text-align: right;
+}
+
+/* Pollers table wrapper */
+.pollers-table-wrapper {
+    overflow-x: auto;
+}
+
+/* Poller count colors */
+.critical-count {
+    color: #d44a3a;
+    font-weight: bold;
+}
+
+.warning-count {
+    color: #ff9830;
+    font-weight: bold;
+}
+
+.total-count {
+    color: #88ccff;
+    font-weight: bold;
+}
+
+/* Show acknowledged by info on badge */
+.ack-badge {
+    position: relative;
+}
+
+.ack-badge:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: #161b22;
+    color: #e6edf3;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    white-space: nowrap;
+    z-index: 100;
+    border: 1px solid #30363d;
+}
+
+/* Acknowledged By column styles - more compact */
+.ack-by-cell {
+    font-size: 10px;
+    line-height: 1.3;
+    padding: 8px 8px !important;
+}
+
+.ack-info {
+    display: block;
+}
+
+.ack-info .ack-time {
+    font-size: 9px;
+    color: #8b949e;
+    display: inline-block;
+    margin-left: 4px;
+}
+
+/* Optional: Show username and time on same line */
+.ack-info {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ============================================================ */
+/* FORCE TABLE COLUMN ALIGNMENT - FIX FOR MISALIGNMENT */
+/* ============================================================ */
+
+/* Force fixed table layout */
+.services-table {
+    table-layout: fixed !important;
+    width: 100% !important;
+}
+
+/* Ensure all columns respect their widths */
+.services-table th,
+.services-table td {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Column 1: Host - 12% */
+.services-table th:nth-child(1),
+.services-table td:nth-child(1) {
+    width: 12% !important;
+    min-width: 100px !important;
+}
+
+/* Column 2: Service - 12% */
+.services-table th:nth-child(2),
+.services-table td:nth-child(2) {
+    width: 12% !important;
+    min-width: 100px !important;
+}
+
+/* Column 3: Output - 38% */
+.services-table th:nth-child(3),
+.services-table td:nth-child(3) {
+    width: 38% !important;
+}
+
+/* Column 4: Duration - 8% */
+.services-table th:nth-child(4),
+.services-table td:nth-child(4) {
+    width: 8% !important;
+    min-width: 70px !important;
+    text-align: right !important;
+}
+
+/* Column 5: Acknowledged - 12% */
+.services-table th:nth-child(5),
+.services-table td:nth-child(5) {
+    width: 12% !important;
+    min-width: 110px !important;
+    text-align: center !important;
+}
+
+/* Column 6: Acknowledged By - 18% */
+.services-table th:nth-child(6),
+.services-table td:nth-child(6) {
+    width: 18% !important;
+    min-width: 140px !important;
+}
+
+/* Prevent text from breaking columns */
+.ack-btn, .ack-badge {
+    white-space: nowrap !important;
+    display: inline-block !important;
+}
+
+/* Acknowledged By cell - prevent wrapping */
+.ack-by-cell {
+    white-space: normal !important;
+    word-break: break-word !important;
+    font-size: 10px !important;
+}
+
+.ack-info {
+    display: block !important;
+    line-height: 1.3 !important;
+}
+
+.ack-info .ack-time {
+    font-size: 9px !important;
+    color: #8b949e !important;
+    display: inline-block !important;
+    margin-left: 4px !important;
+}
+
+/* Output column - allow wrapping but don't overflow */
+.services-table td:nth-child(3) {
+    word-wrap: break-word !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+}
+
+/* Duration column - keep on one line */
+.services-table td:nth-child(4) {
+    white-space: nowrap !important;
 }
