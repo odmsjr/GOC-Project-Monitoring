@@ -352,6 +352,21 @@ def serve_sla_html():
     return send_from_directory(WEBSITE_FOLDER, 'sla.html')
 
 
+@app.route('/logs.css')
+def serve_logs_css():
+    return send_from_directory(WEBSITE_FOLDER, 'logs.css')
+
+
+@app.route('/logs.js')
+def serve_logs_js():
+    return send_from_directory(WEBSITE_FOLDER, 'logs.js')
+
+
+@app.route('/logs.html')
+def serve_logs_html():
+    return send_from_directory(WEBSITE_FOLDER, 'logs.html')
+
+
 # ============================================================
 # API ENDPOINTS
 # ============================================================

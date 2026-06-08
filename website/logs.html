@@ -1,0 +1,56 @@
+<div class="logs-container">
+    <div class="logs-header">
+        <div class="header-top-row">
+            <h2>📜 Event History / Audit Log</h2>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span class="last-update-badge" id="logsLastUpdate">Last update: --</span>
+            </div>
+        </div>
+        
+        <div class="logs-filter-row">
+            <div class="filter-group">
+                <label>Search Host or Service:</label>
+                <input type="text" id="logsSearchInput" class="filter-input-small" placeholder="Search...">
+            </div>
+            <div class="filter-group">
+                <label>Event Type:</label>
+                <select id="logsStatusFilter" class="filter-select-small">
+                    <option value="all">All Events</option>
+                    <option value="critical">🔴 Critical</option>
+                    <option value="warning">🟠 Warning</option>
+                    <option value="unknown">⚪ Unknown</option>
+                    <option value="acknowledged">🟣 Acknowledged</option>
+                    <option value="recovered">🟢 Auto-recovered</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>From Date:</label>
+                <input type="date" id="logsFromDate" class="date-filter-input">
+            </div>
+            <div class="filter-group">
+                <label>To Date:</label>
+                <input type="date" id="logsToDate" class="date-filter-input">
+            </div>
+            <button class="filter-btn" onclick="applyLogsFilters()">Apply Filters</button>
+            <button class="filter-btn clear-btn" onclick="clearLogsFilters()">Clear</button>
+        </div>
+    </div>
+    
+    <div class="logs-table-wrapper">
+        <table class="logs-table" id="logsTable">
+            <thead>
+                <tr>
+                    <th>Host</th>
+                    <th>Service</th>
+                    <th>Output</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody id="logsTableBody">
+                <tr><td colspan="5" class="loading-cell">Loading history...</div></tr>
+            </tbody>
+         </table>
+    </div>
+    <div class="table-count" id="logsTableCount">Loading...</div>
+</div>

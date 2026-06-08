@@ -918,26 +918,6 @@ body {
     font-weight: bold;
 }
 
-/* Show acknowledged by info on badge */
-.ack-badge {
-    position: relative;
-}
-
-.ack-badge:hover::after {
-    content: attr(title);
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    background-color: #161b22;
-    color: #e6edf3;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 10px;
-    white-space: nowrap;
-    z-index: 100;
-    border: 1px solid #30363d;
-}
 
 /* Acknowledged By column styles - more compact */
 .ack-by-cell {
@@ -1059,4 +1039,19 @@ body {
 /* Duration column - keep on one line */
 .services-table td:nth-child(4) {
     white-space: nowrap !important;
+}
+
+/* Purple acknowledge badge - override green */
+.ack-badge {
+    background-color: #6f42c1 !important;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    display: inline-block;
+}
+
+.ack-badge:hover {
+    background-color: #8556d6 !important;
 }

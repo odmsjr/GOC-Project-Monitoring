@@ -1,7 +1,7 @@
 {
   "FW-ANKDFWDC001|NETSEC-PALOALTO-INTERFACE STATUS": {
     "acknowledged_by": "demesao",
-    "acknowledged_at": "2026-06-07 18:00:39",
+    "acknowledged_at": "2026-06-07 20:30:54",
     "host": "FW-ANKDFWDC001",
     "service": "NETSEC-PALOALTO-INTERFACE STATUS",
     "status": "critical"
@@ -15,7 +15,7 @@
   },
   "mail.bollore-logistics.com|CERTIFICATE EXPIRATION": {
     "acknowledged_by": "demesao",
-    "acknowledged_at": "2026-06-07 18:00:41",
+    "acknowledged_at": "2026-06-07 20:30:56",
     "host": "mail.bollore-logistics.com",
     "service": "CERTIFICATE EXPIRATION",
     "status": "critical"

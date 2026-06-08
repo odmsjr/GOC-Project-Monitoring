@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="pollers.css">
     <link rel="stylesheet" href="sla.css">
+    <link rel="stylesheet" href="logs.css">
     <script src="sla.js"></script>
     <script>
         // Check authentication - verify token is valid with server
@@ -54,6 +55,10 @@
                 <a href="#" class="nav-item active" data-page="dashboard">
                     <span class="nav-icon">📋</span>
                     <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-page="logs">
+                    <span class="nav-icon">📜</span>
+                    <span class="nav-text">Logs / History</span>
                 </a>
                 <a href="#" class="nav-item" data-page="pollers">
                     <span class="nav-icon">📡</span>
@@ -175,6 +180,10 @@
             <!-- SLA PAGE - Shows SLA data -->
             <div id="slaPage" class="page">
                 <div id="slaContainer" class="loading-cell">Loading SLA data...</div>
+            </div>
+            <!-- Logs Page -->
+            <div id="logsPage" class="page">
+                <div id="logsContainer" class="loading-cell">Loading history...</div>
             </div>
         </main>
     </div>
@@ -438,7 +447,7 @@
                 // Column 5: Acknowledge button or badge
                 let ackButtonOrBadge = '';
                 if (ackInfo.acknowledged) {
-                    ackButtonOrBadge = `<span class="ack-badge" title="Acknowledged at ${escapeHtml(ackInfo.acknowledged_at)}">✓ Acknowledged</span>`;
+                    ackButtonOrBadge = `<span class="ack-badge">✓ Acknowledged</span>`;
                 } else {
                     // Escape single quotes in onclick
                     const safeHost = escapeHtml(s.host).replace(/'/g, "\\'");
@@ -843,6 +852,46 @@
         }
 
         // ============================================================
+        // LOGS PAGE INITIALIZATION
+        // ============================================================
+
+        let logsInitialized = false;
+
+        async function initializeLogsPage() {
+            if (logsInitialized) {
+                if (typeof refreshLogsData === 'function') {
+                    await refreshLogsData();
+                }
+                return;
+            }
+            
+            const container = document.getElementById('logsContainer');
+            if (!container) return;
+            
+            try {
+                const response = await fetch('logs.html');
+                const html = await response.text();
+                container.innerHTML = html;
+                
+                // Load logs.js dynamically
+                const script = document.createElement('script');
+                script.src = 'logs.js';
+                document.body.appendChild(script);
+                
+                logsInitialized = true;
+            } catch (error) {
+                console.error('Error loading Logs page:', error);
+                container.innerHTML = '<div class="loading-cell">Error loading history</div>';
+            }
+        }
+
+        function refreshLogsData() {
+            if (typeof applyLogsFilters === 'function') {
+                applyLogsFilters();
+            }
+        }
+
+        // ============================================================
         // SLA PAGE INITIALIZATION
         // ============================================================
 
@@ -874,6 +923,19 @@
                 fetchSLAData();
             }
         }
+
+        function refreshLogsData() {
+            if (typeof applyLogsFilters === 'function') {
+                applyLogsFilters();
+            }
+            const updateSpan = document.getElementById('logsLastUpdate');
+            if (updateSpan) {
+                updateSpan.textContent = `Last update: ${new Date().toLocaleString()}`;
+            }
+        }
+
+
+
         
         // ============================================================
         // SPA NAVIGATION - Handles tab switching
@@ -883,6 +945,7 @@
             const dashboardPage = document.getElementById('dashboardPage');
             const pollersPage = document.getElementById('pollersPage');
             const slaPage = document.getElementById('slaPage');
+            const logsPage = document.getElementById('logsPage');
             const pageTitle = document.getElementById('pageTitle');
             const refreshBtn = document.getElementById('refreshBtn');
             
@@ -890,6 +953,7 @@
                 dashboardPage.classList.add('active');
                 pollersPage.classList.remove('active');
                 if (slaPage) slaPage.classList.remove('active');
+                if (logsPage) logsPage.classList.remove('active');
                 pageTitle.textContent = 'Service Status Dashboard';
                 refreshBtn.onclick = () => refreshDashboard();
                 
@@ -915,6 +979,7 @@
                 dashboardPage.classList.remove('active');
                 pollersPage.classList.add('active');
                 if (slaPage) slaPage.classList.remove('active');
+                if (logsPage) logsPage.classList.remove('active');
                 pageTitle.textContent = 'Pollers';
                 refreshBtn.onclick = () => refreshPollers();
                 initializePollersPage();
@@ -922,9 +987,19 @@
                 dashboardPage.classList.remove('active');
                 pollersPage.classList.remove('active');
                 if (slaPage) slaPage.classList.add('active');
+                if (logsPage) logsPage.classList.remove('active');
                 pageTitle.textContent = 'Ceva Monitoring SLA';
                 refreshBtn.onclick = () => refreshSLAData();
                 initializeSLAPage();
+            }
+             else if (page === 'logs') {
+                dashboardPage.classList.remove('active');
+                pollersPage.classList.remove('active');
+                if (slaPage) slaPage.classList.remove('active');
+                if (logsPage) logsPage.classList.add('active');
+                pageTitle.textContent = 'Event History / Audit Log';
+                refreshBtn.onclick = () => refreshLogsData();
+                initializeLogsPage();
             }
             
             // Update active nav
