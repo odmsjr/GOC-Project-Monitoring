@@ -85,7 +85,9 @@
         <main class="main-content">
             <div class="content-header">
                 <h1 id="pageTitle">Service Status Dashboard</h1>
-                <button class="refresh-btn" id="refreshBtn">🔄 Refresh</button>
+                <div style="display: flex; gap: 10px;">
+                    <button class="refresh-btn" id="refreshBtn">🔄 Refresh</button>
+                </div>
             </div>
             
             <!-- DASHBOARD PAGE - Shows services with filters -->
@@ -222,7 +224,13 @@
         
         // ACKNOWLEDGEMENT CACHE - Stores acknowledgement status for services
         let ackCache = {};
-        
+
+        // RECOVERY TRACKING - Store previous service states to detect recovery
+        let previousCriticalServices = [];
+        let previousWarningServices = [];
+        let previousUnknownServices = [];
+
+
         // ============================================================
         // AUTHENTICATED FETCH - Adds auth token to all requests
         // ============================================================
@@ -363,6 +371,41 @@
             }
         }
 
+
+        // Auto-recovery logging - detects when services recover
+        async function logRecoveryIfNeeded(previousServices, currentServices, statusType) {
+            for (const oldService of previousServices) {
+                // Check if service still exists in current list
+                const stillExists = currentServices.some(s => 
+                    s.host === oldService.host && s.service === oldService.service
+                );
+                
+                if (!stillExists) {
+                    // Service recovered!
+                    console.log(`✅ RECOVERED: ${oldService.host} | ${oldService.service} (${statusType})`);
+                    
+                    // Create service key
+                    const serviceKey = `${oldService.host}|${oldService.service}`;
+                    
+                    // Send recovery event to backend (will be implemented later)
+                    try {
+                        await authFetch(`${API_URL}/api/log/event`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                service_key: serviceKey,
+                                host: oldService.host,
+                                service: oldService.service,
+                                event_type: 'recovered',
+                                status: statusType
+                            })
+                        });
+                        console.log(`📝 Recovery logged for: ${oldService.host} | ${oldService.service}`);
+                    } catch(e) {
+                        console.error('Failed to log recovery:', e);
+                    }
+                }
+            }
+        }        
         // ============================================================
         // DASHBOARD TABLE RENDERING - Main table display
         // ============================================================
@@ -674,14 +717,28 @@
                 h.addEventListener('click', () => { const col = h.getAttribute('data-column'); if (col) sortBy(col); });
             });
         }
-        
-        function refreshDashboard() {
-            fetchCounts();
-            fetchCriticalServices();
-            fetchWarningServices();
-            fetchUnknownServices();
+
+
+
+        async function refreshDashboard() {
+            // Store current state BEFORE fetching new data
+            const beforeCritical = [...cachedCriticalServices];
+            const beforeWarning = [...cachedWarningServices];
+            const beforeUnknown = [...cachedUnknownServices];
+            
+            // Fetch new data
+            await fetchCounts();
+            await fetchCriticalServices();
+            await fetchWarningServices();
+            await fetchUnknownServices();
+            
+            // Check for recoveries (services that disappeared)
+            await logRecoveryIfNeeded(beforeCritical, cachedCriticalServices, 'critical');
+            await logRecoveryIfNeeded(beforeWarning, cachedWarningServices, 'warning');
+            await logRecoveryIfNeeded(beforeUnknown, cachedUnknownServices, 'unknown');
         }
-        
+
+
         // ============================================================
         // POLLERS PAGE LOGIC
         // ============================================================

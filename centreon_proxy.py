@@ -800,6 +800,42 @@ def get_acknowledgement_status():
     else:
         return jsonify({"acknowledged": False})
 
+
+# ============================================================
+# ADD THIS NEW ENDPOINT RIGHT HERE (after the above, before if __name__)
+# ============================================================
+
+@app.route('/api/log/event', methods=['POST'])
+def log_event():
+    """Log event (critical, acknowledged, recovered) to database"""
+    session, centreon_token = get_session_token()
+    if not session or not centreon_token:
+        return jsonify({"error": "Unauthorized"}), 401
+    
+    try:
+        data = request.get_json()
+        print(f"Received data: {data}")  # DEBUG: Print what is received
+        
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        event_type = data.get('event_type', 'unknown')
+        host = data.get('host', 'unknown')
+        service = data.get('service', 'unknown')
+        
+        print(f"📝 EVENT LOG: {event_type.upper()} - {host} | {service}")
+        
+        return jsonify({"success": True, "message": "Event logged"})
+        
+    except Exception as e:
+        import traceback
+        traceback.print_exc()  # This will print the full error in terminal
+        print(f"Error: {e}")
+        return jsonify({"error": str(e)}), 500
+
+# ============================================================
+
+
 if __name__ == '__main__':
     print("Starting Centreon Proxy...")
     print("Listening on http://0.0.0.0:5000")

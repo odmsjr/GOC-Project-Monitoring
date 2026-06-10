@@ -89,5 +89,19 @@
     "host": "GLSDVLPGDB371.logistics.corp",
     "service": "POSTGRES CPU IO WAIT",
     "status": "critical"
+  },
+  "ATPDVWAPP001.bpww.org|WINDOWS SNMP REBOOT": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-09 19:34:10",
+    "host": "ATPDVWAPP001.bpww.org",
+    "service": "WINDOWS SNMP REBOOT",
+    "status": "unknown"
+  },
+  "ATPDVWAPP001.bpww.org|WINDOWS SNMP MEMORY": {
+    "acknowledged_by": "demesao",
+    "acknowledged_at": "2026-06-09 19:34:12",
+    "host": "ATPDVWAPP001.bpww.org",
+    "service": "WINDOWS SNMP MEMORY",
+    "status": "unknown"
   }
 }
